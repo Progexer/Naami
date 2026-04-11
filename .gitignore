@@ -42,3 +42,11 @@ Thumbs.db
 # Local runtime files
 *.sqlite3
 *.db
+
+# Documentation policy
+*.md
+!README.md
+
+# Ignore docs folder
+docs/
+Docs/
