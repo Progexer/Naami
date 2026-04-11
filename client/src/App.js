@@ -23,6 +23,7 @@ function App() {
 
         {/* New Premium Dashboard V2 / Feed — standalone 3-column layout */}
         <Route path="/feed" element={<DashboardV2 />} />
+        <Route path="/event/:eventId" element={<DashboardV2 />} />
 
         {/* App shell — sidebar + bottom bar for utility pages */}
         <Route element={<ShellLayout />}>
@@ -38,3 +39,4 @@ function App() {
 }
 
 export default App;
+

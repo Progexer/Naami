@@ -1,11 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence, useTransform, useMotionValue, animate } from 'framer-motion';
-import { 
-  Home, Search, Play, LayoutGrid, Calendar, Trophy, 
+import {
+  Home, Search, Play, LayoutGrid, Calendar, Trophy, Tag, Ticket,
   Bell, User, Heart, MessageCircle, Share2, Bookmark,
   TrendingUp, Users, MoreHorizontal, ChevronRight,
   Sparkles, MapPin, Clock, ArrowDown, ArrowUp, SlidersHorizontal,
-  Zap, ArrowLeft, ArrowRight, X
+  Zap, ArrowLeft, ArrowRight, X, Check, Camera, Copy, Link
 } from 'lucide-react';
 
 /* ────────────────────────────────────────────────────────
@@ -591,10 +592,55 @@ const PostImageGrid = ({ images }) => {
 };
 
 const PostCard = ({ post }) => {
+  const navigate = useNavigate();
+  const [liked, setLiked] = useState(false);
+  const [likesCount, setLikesCount] = useState(post.stats.likes);
+  const [saved, setSaved] = useState(false);
+  const [showShareMenu, setShowShareMenu] = useState(false);
+  const [showComments, setShowComments] = useState(false);
+  const [commentText, setCommentText] = useState('');
+  const [commentsList, setCommentsList] = useState([]);
+  const [showDropdown, setShowDropdown] = useState(false);
+
+  const shareRef = useRef(null);
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (shareRef.current && !shareRef.current.contains(event.target)) setShowShareMenu(false);
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) setShowDropdown(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const handleProfileClick = () => {
+    const username = encodeURIComponent(post.user.name.toLowerCase().replace(/\s+/g, '-'));
+    navigate(`/${username}`);
+  };
+
+  const toggleLike = () => {
+    setLiked(!liked);
+    setLikesCount(prev => liked ? prev - 1 : prev + 1);
+  };
+
+  const handleShare = () => {
+    navigator.clipboard.writeText(`${window.location.origin}/post/${post.id}`);
+    setShowShareMenu(false);
+    // Could add toast notification here
+  };
+
+  const handleAddComment = (e) => {
+    e.preventDefault();
+    if (!commentText.trim()) return;
+    setCommentsList([...commentsList, { id: Date.now(), text: commentText, user: 'John Doe', time: 'Just now' }]);
+    setCommentText('');
+  };
+
   const formatCaption = (text) => {
     return text.split(/(@\w+|#\w+)/g).map((part, i) => {
-      if (part.startsWith('@')) return <span key={i} className="text-[#4F46E5] font-bold">{part}</span>;
-      if (part.startsWith('#')) return <span key={i} className="text-[#7C3AED] font-bold">{part}</span>;
+      if (part.startsWith('@')) return <span key={i} className="text-[#4F46E5] font-bold cursor-pointer hover:underline">{part}</span>;
+      if (part.startsWith('#')) return <span key={i} className="text-[#7C3AED] font-bold cursor-pointer hover:underline">{part}</span>;
       return part;
     });
   };
@@ -602,14 +648,37 @@ const PostCard = ({ post }) => {
   return (
     <div className="bg-white rounded-[16px] shadow-[0_2px_12px_rgba(0,0,0,0.06)] p-[20px] mb-[16px] group transition-all hover:shadow-[0_4px_24px_rgba(0,0,0,0.08)]">
       {/* Top Row */}
-      <div className="flex items-center gap-3 mb-4">
-        <img src={post.user.photo} className="w-[44px] h-[44px] rounded-full object-cover border border-slate-100 bg-slate-50 flex-shrink-0" alt={post.user.name} />
-        <div className="flex-1 min-w-0">
-          <h4 className="text-[15px] font-bold text-slate-900 leading-tight">{post.user.name}</h4>
-          <p className="text-[12px] text-slate-500 font-medium leading-tight mt-0.5 truncate">{post.user.college} · {post.user.club}</p>
-          <p className="text-[11px] text-slate-400 mt-0.5">{post.user.time}</p>
+      <div className="flex items-center justify-between mb-4 relative">
+        <div className="flex items-center gap-3 cursor-pointer group/profile" onClick={handleProfileClick}>
+          <img src={post.user.photo} className="w-[44px] h-[44px] rounded-full object-cover border border-slate-100 bg-slate-50 flex-shrink-0 group-hover/profile:scale-105 transition-transform" alt={post.user.name} />
+          <div className="flex-1 min-w-0">
+            <h4 className="text-[15px] font-bold text-slate-900 leading-tight group-hover/profile:text-[#7C3AED] transition-colors">{post.user.name}</h4>
+            <p className="text-[12px] text-slate-500 font-medium leading-tight mt-0.5 truncate">{post.user.college} · {post.user.club}</p>
+            <p className="text-[11px] text-slate-400 mt-0.5">{post.user.time}</p>
+          </div>
         </div>
-        <button className="text-slate-400 hover:text-slate-600 self-start p-1"><MoreHorizontal className="w-5 h-5" /></button>
+        
+        <div className="relative" ref={dropdownRef}>
+          <button onClick={() => setShowDropdown(!showDropdown)} className="text-slate-400 hover:text-slate-600 p-1 rounded-full hover:bg-slate-50 transition-colors">
+            <MoreHorizontal className="w-5 h-5" />
+          </button>
+          
+          <AnimatePresence>
+            {showDropdown && (
+              <motion.div 
+                initial={{ opacity: 0, scale: 0.95, y: -10 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.95, y: -10 }}
+                transition={{ duration: 0.15 }}
+                className="absolute right-0 top-full mt-2 w-48 bg-white rounded-xl shadow-xl border border-slate-100 z-20 py-2"
+              >
+                <button className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium">Report Post</button>
+                <button className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium">Unfollow {post.user.name.split(' ')[0]}</button>
+                <button className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 font-medium">Block User</button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </div>
 
       {/* Caption */}
@@ -636,29 +705,145 @@ const PostCard = ({ post }) => {
         </div>
       )}
 
-      {/* Action Row */}
-      <div className="flex items-center justify-between">
-        {[
-          { icon: Heart, label: 'Like' },
-          { icon: MessageCircle, label: 'Comment' },
-          { icon: Bookmark, label: 'Save' },
-          { icon: Share2, label: 'Share' }
-        ].map((action, i) => (
-          <button key={i} className="flex items-center justify-center gap-2 flex-1 py-1.5 text-slate-400 hover:text-[#7C3AED] transition-colors duration-200 group/btn rounded-lg hover:scale-[1.02]">
-            <action.icon className="w-[18px] h-[18px] group-hover/btn:fill-current duration-200" />
-            <span className="text-[13px] font-bold">{action.label}</span>
-          </button>
-        ))}
+      {/* Stats Summary */}
+      <div className="flex items-center justify-between text-[12px] text-slate-500 font-medium px-2 py-2 border-b border-slate-100 mb-2">
+        <div className="flex items-center gap-2">
+          {likesCount > 0 && (
+            <div className="flex items-center">
+              <div className="w-4 h-4 rounded-full bg-[#7C3AED] flex items-center justify-center -mr-1 border border-white z-10">
+                <Heart className="w-2.5 h-2.5 text-white fill-current" />
+              </div>
+              <span className="ml-2">{likesCount} likes</span>
+            </div>
+          )}
+        </div>
+        <div className="flex gap-3">
+          <span>{post.stats.comments + commentsList.length} comments</span>
+          {saved && <span>1 save</span>}
+        </div>
       </div>
 
-      <div className="h-px w-full bg-slate-100 mt-3 mb-2" />
-      
-      {/* Stats */}
-      <div className="flex items-center text-[12px] text-slate-500 font-medium px-1">
-        <span>{post.stats.likes} likes</span>
-        <span className="mx-2">·</span>
-        <span>{post.stats.comments} comments</span>
+      {/* Action Row */}
+      <div className="flex items-center justify-between relative mt-2">
+        <button onClick={toggleLike} className={`flex items-center justify-center gap-2 flex-1 py-1.5 transition-colors duration-200 group/btn rounded-lg hover:bg-purple-50 ${liked ? 'text-[#7C3AED]' : 'text-slate-400 hover:text-[#7C3AED]'}`}>
+          <Heart className={`w-[18px] h-[18px] ${liked ? 'fill-current' : 'group-hover/btn:fill-current'} duration-200`} />
+          <span className="text-[13px] font-bold">Like</span>
+        </button>
+
+        <button onClick={() => setShowComments(!showComments)} className={`flex items-center justify-center gap-2 flex-1 py-1.5 transition-colors duration-200 group/btn rounded-lg hover:bg-purple-50 ${showComments ? 'text-[#7C3AED]' : 'text-slate-400 hover:text-[#7C3AED]'}`}>
+          <MessageCircle className={`w-[18px] h-[18px] ${showComments ? 'fill-current' : 'group-hover/btn:fill-current'} duration-200`} />
+          <span className="text-[13px] font-bold">Comment</span>
+        </button>
+
+        <button onClick={() => setSaved(!saved)} className={`flex items-center justify-center gap-2 flex-1 py-1.5 transition-colors duration-200 group/btn rounded-lg hover:bg-purple-50 ${saved ? 'text-[#7C3AED]' : 'text-slate-400 hover:text-[#7C3AED]'}`}>
+          <Bookmark className={`w-[18px] h-[18px] ${saved ? 'fill-current' : 'group-hover/btn:fill-current'} duration-200`} />
+          <span className="text-[13px] font-bold">Save</span>
+        </button>
+
+        <div className="flex-1 relative" ref={shareRef}>
+          <button onClick={() => setShowShareMenu(!showShareMenu)} className={`w-full flex items-center justify-center gap-2 py-1.5 transition-colors duration-200 group/btn rounded-lg hover:bg-purple-50 ${showShareMenu ? 'text-[#7C3AED]' : 'text-slate-400 hover:text-[#7C3AED]'}`}>
+            <Share2 className={`w-[18px] h-[18px] ${showShareMenu ? 'fill-current' : 'group-hover/btn:fill-current'} duration-200`} />
+            <span className="text-[13px] font-bold">Share</span>
+          </button>
+          
+          <AnimatePresence>
+            {showShareMenu && (
+              <motion.div 
+                initial={{ opacity: 0, scale: 0.95, y: 10 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.95, y: 10 }}
+                transition={{ duration: 0.15 }}
+                className="absolute bottom-full right-0 mb-2 w-56 bg-white rounded-xl shadow-xl border border-slate-100 z-20 overflow-hidden"
+              >
+                <div className="p-3">
+                   <h5 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-2 px-1">Share this post</h5>
+                   <button onClick={handleShare} className="w-full flex items-center gap-3 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium rounded-lg transition-colors">
+                     <Link className="w-4 h-4 text-slate-500" /> Copy Link to Post
+                   </button>
+                   <button className="w-full flex items-center gap-3 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium rounded-lg transition-colors mt-1">
+                     <MessageCircle className="w-4 h-4 text-slate-500" /> Send as Message
+                   </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </div>
+
+      {/* Collapsible Comments Section */}
+      <AnimatePresence>
+        {showComments && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="overflow-hidden mt-4"
+          >
+            <div className="bg-slate-50 rounded-xl p-4 border border-slate-100">
+              <form onSubmit={handleAddComment} className="flex gap-3 mb-4">
+                <div className="w-8 h-8 rounded-full bg-[#7C3AED] text-white flex items-center justify-center text-xs font-bold flex-shrink-0">
+                  Me
+                </div>
+                <div className="flex-1 relative">
+                   <input 
+                     type="text" 
+                     value={commentText}
+                     onChange={(e) => setCommentText(e.target.value)}
+                     placeholder="Add a comment..."
+                     className="w-full text-sm bg-white border border-slate-200 rounded-full px-4 py-2 focus:outline-none focus:border-[#7C3AED] focus:ring-1 focus:ring-[#7C3AED]"
+                   />
+                   <button 
+                     type="submit" 
+                     disabled={!commentText.trim()}
+                     className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-bold text-[#7C3AED] disabled:text-slate-300 transition-colors"
+                   >
+                     Post
+                   </button>
+                </div>
+              </form>
+
+              {/* Mock Comments List */}
+              <div className="space-y-4 max-h-[200px] overflow-y-auto no-scrollbar pr-2">
+                {commentsList.map(comment => (
+                  <div key={comment.id} className="flex gap-3">
+                    <div className="w-8 h-8 rounded-full bg-slate-200 flex-shrink-0 flex items-center justify-center text-xs font-bold text-slate-500">JD</div>
+                    <div className="flex-1">
+                      <div className="bg-white px-3 py-2 rounded-2xl rounded-tl-none border border-slate-100 shadow-sm inline-block">
+                        <p className="text-xs font-bold text-slate-900">John Doe</p>
+                        <p className="text-sm text-slate-700">{comment.text}</p>
+                      </div>
+                      <div className="flex gap-4 mt-1 ml-2 text-[11px] font-medium text-slate-400">
+                        <span>{comment.time}</span>
+                        <button className="hover:text-slate-600 font-bold">Like</button>
+                        <button className="hover:text-slate-600 font-bold">Reply</button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+                
+                {/* Fallback Mock Comment if empty */}
+                {commentsList.length === 0 && (
+                   <div className="flex gap-3">
+                     <img src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=100&h=100&fit=crop&crop=face" className="w-8 h-8 rounded-full object-cover flex-shrink-0" alt="Sarah" />
+                     <div className="flex-1">
+                       <div className="bg-white px-3 py-2 rounded-2xl rounded-tl-none border border-slate-100 shadow-sm inline-block">
+                         <p className="text-xs font-bold text-slate-900">Sarah Jenkins</p>
+                         <p className="text-sm text-slate-700">So inspiring! Congrats on the progress 🎉</p>
+                       </div>
+                       <div className="flex gap-4 mt-1 ml-2 text-[11px] font-medium text-slate-400">
+                         <span>2h</span>
+                         <button className="hover:text-slate-600 font-bold">Like</button>
+                         <button className="hover:text-slate-600 font-bold">Reply</button>
+                       </div>
+                     </div>
+                   </div>
+                )}
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
@@ -767,7 +952,7 @@ const HighlightViewer = ({ initialUserIndex, activeRect, data, onClose }) => {
         animate={{ clipPath: clipEnd }}
         exit={{ clipPath: clipStart }}
         transition={{ duration: 0.35, ease: [0.34, 1.56, 0.64, 1] }}
-        className="relative w-full max-w-[380px] h-[680px] mx-auto rounded-[20px] overflow-hidden bg-black shadow-2xl" 
+        className="relative w-full max-w-[380px] h-[680px] mx-auto rounded-[20px] overflow-hidden bg-transparent shadow-2xl" 
       >
         <AnimatePresence initial={false} custom={userDirection} mode="wait">
           <motion.div
@@ -796,7 +981,7 @@ const HighlightViewer = ({ initialUserIndex, activeRect, data, onClose }) => {
         </AnimatePresence>
 
         {/* Top Overlay */}
-        <div className="absolute top-0 left-0 w-full h-[120px] bg-gradient-to-b from-black/50 to-transparent pointer-events-auto z-10 p-[12px] flex flex-col gap-[12px]">
+        <div className="absolute top-0 left-0 w-full h-[120px] bg-transparent pointer-events-auto z-10 p-[12px] flex flex-col gap-[12px]">
           {/* Progress Bars */}
           <div className="flex gap-[3px] w-full">
             {stories.map((_, i) => (
@@ -844,11 +1029,14 @@ const HighlightViewer = ({ initialUserIndex, activeRect, data, onClose }) => {
 const FeedPage = () => {
   const [activeHighlightUserIndex, setActiveHighlightUserIndex] = useState(null);
   const [activeRect, setActiveRect] = useState(null);
+  const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
+  const [seenHighlights, setSeenHighlights] = useState([]);
 
   const openHighlight = (index, e) => {
     const rect = e.currentTarget.getBoundingClientRect();
     setActiveRect(rect);
     setActiveHighlightUserIndex(index);
+    setSeenHighlights(prev => [...new Set([...prev, HIGHLIGHTS_DATA[index].id])]);
   };
 
   return (
@@ -864,6 +1052,49 @@ const FeedPage = () => {
         )}
       </AnimatePresence>
 
+      <AnimatePresence>
+        {isUploadModalOpen && (
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4"
+            onClick={() => setIsUploadModalOpen(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.95, opacity: 0, y: 20 }}
+              style={{ maxWidth: 420 }}
+              className="w-full bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col"
+              onClick={e => e.stopPropagation()}
+            >
+              <div className="p-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 className="font-bold text-slate-900">Create a Story</h3>
+                <button onClick={() => setIsUploadModalOpen(false)} className="p-2 hover:bg-slate-100 rounded-full transition-colors text-slate-500">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <div className="p-6 flex flex-col items-center justify-center min-h-[300px] border-2 border-dashed border-slate-200 m-4 rounded-xl pb-8 gap-4">
+                <div className="w-16 h-16 rounded-full bg-purple-50 flex items-center justify-center mb-2">
+                  <Camera className="w-8 h-8 text-[#7C3AED]" />
+                </div>
+                <p className="text-sm font-semibold text-slate-700">Drag & Drop media</p>
+                <p className="text-xs text-slate-500 text-center px-4">Share your latest project, achievement, or moment with your network</p>
+                <button className="mt-4 px-6 py-2.5 bg-[#7C3AED] text-white rounded-full text-sm font-bold shadow-md shadow-purple-500/20 hover:scale-105 transition-transform">
+                  Browse Files
+                </button>
+              </div>
+              <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end">
+                 <button disabled className="px-6 py-2 bg-slate-200 text-slate-400 rounded-full text-sm font-bold cursor-not-allowed">
+                  Post Story
+                 </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* HIGHLIGHTS STRIP */}
       <section>
         <div className="flex items-center justify-between mb-5">
@@ -874,7 +1105,7 @@ const FeedPage = () => {
         
         <div className="flex gap-4 overflow-x-auto no-scrollbar pb-2 -mx-2 px-2">
           {/* Post Moment Circle */}
-          <div className="flex flex-col items-center gap-2 cursor-pointer group flex-shrink-0">
+          <div onClick={() => setIsUploadModalOpen(true)} className="flex flex-col items-center gap-2 cursor-pointer group flex-shrink-0">
             <div className="w-[56px] h-[56px] rounded-full p-[2px] bg-gradient-to-tr from-[#7C3AED] to-pink-500 hover:scale-105 transition-transform">
               <div className="w-full h-full rounded-full bg-white p-[2px]">
                 <div className="w-full h-full rounded-full bg-gradient-to-tr from-[#7C3AED] to-purple-500 flex items-center justify-center">
@@ -888,7 +1119,7 @@ const FeedPage = () => {
           {/* User Highlights */}
           {HIGHLIGHTS_DATA.map((highlight, index) => (
             <div key={highlight.id} onClick={(e) => openHighlight(index, e)} className="flex flex-col items-center gap-2 cursor-pointer group flex-shrink-0">
-              <div className={`w-[56px] h-[56px] rounded-full p-[2px] ${highlight.seen ? 'bg-slate-300' : 'bg-gradient-to-tr from-[#7C3AED] to-pink-500'} group-hover:scale-105 transition-transform`}>
+              <div className={`w-[56px] h-[56px] rounded-full p-[2px] ${seenHighlights.includes(highlight.id) || highlight.seen ? 'bg-slate-200' : 'bg-gradient-to-tr from-[#7C3AED] to-pink-500'} group-hover:scale-105 transition-transform`}>
                 <div className="w-full h-full rounded-full bg-white p-[2px]">
                   <img src={highlight.image} className="w-full h-full rounded-full object-cover" alt={highlight.name} />
                 </div>
@@ -924,17 +1155,27 @@ const FeedPage = () => {
    COMPONENTS: EXPLORE PAGE
    ──────────────────────────────────────────────────────── */
 
-const ExplorePage = () => {
-  const [activeCategory, setActiveCategory] = useState("All");
+const ExplorePage = ({ setCollegePageData }) => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const queryParams = new URLSearchParams(location.search);
+  const initialCategory = queryParams.get('category') || "All";
+  const [activeCategory, setActiveCategory] = useState(initialCategory);
+  
+  useEffect(() => {
+    const cat = queryParams.get('category');
+    if (cat) setActiveCategory(cat);
+  }, [location.search]);
+
   const [isExpanded, setIsExpanded] = useState(false);
   const [currentSlide, setCurrentSlide] = useState(0);
 
   const FEATURED_EVENTS = [
-    { id: 1, title: "Smart India Hackathon", org: "Govt. of India", location: "Pan India", date: "Apr 18", prize: "₹1,00,000", category: "Hackathons", image: "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=1200&auto=format&fit=crop" },
-    { id: 2, title: "Mood Indigo 2026", org: "IIT Bombay", location: "Mumbai", date: "Mar 22", prize: "Free Entry", category: "Cultural", image: "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=1200&auto=format&fit=crop" },
-    { id: 3, title: "Eureka! Startup Summit", org: "E-Cell IITB", location: "Mumbai", date: "Apr 25", prize: "₹50,000", category: "Competitions", image: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=1200&auto=format&fit=crop" },
-    { id: 4, title: "UI/UX Design Bootcamp", org: "BITS Pilani", location: "Pilani", date: "Apr 5", prize: "Certificate", category: "Workshops", image: "https://images.unsplash.com/photo-1531482615713-2afd69097998?w=1200&auto=format&fit=crop" },
-    { id: 5, title: "TechKriti '26", org: "IIT Kanpur", location: "Kanpur", date: "Apr 20", prize: "₹75,000", category: "Hackathons", image: "https://images.unsplash.com/photo-1511578314322-379afb476865?w=1200&auto=format&fit=crop" }
+    { id: 1, title: "Smart India Hackathon", org: "Govt. of India", location: "Pan India", date: "Apr 18", fee: "₹500", category: "Hackathons", image: "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=1200&auto=format&fit=crop" },
+    { id: 2, title: "Mood Indigo 2026", org: "IIT Bombay", location: "Mumbai", date: "Mar 22", fee: "Free", category: "Cultural", image: "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=1200&auto=format&fit=crop" },
+    { id: 3, title: "Eureka! Startup Summit", org: "E-Cell IITB", location: "Mumbai", date: "Apr 25", fee: "₹200", category: "Competitions", image: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=1200&auto=format&fit=crop" },
+    { id: 4, title: "UI/UX Design Bootcamp", org: "BITS Pilani", location: "Pilani", date: "Apr 5", fee: "Free", category: "Workshops", image: "https://images.unsplash.com/photo-1531482615713-2afd69097998?w=1200&auto=format&fit=crop" },
+    { id: 5, title: "TechKriti '26", org: "IIT Kanpur", location: "Kanpur", date: "Apr 20", fee: "₹1,000", category: "Hackathons", image: "https://images.unsplash.com/photo-1511578314322-379afb476865?w=1200&auto=format&fit=crop" }
   ];
 
   const CATEGORIES = [
@@ -1014,14 +1255,17 @@ const ExplorePage = () => {
                 <h2 className="text-white font-[800] text-[24px]">{FEATURED_EVENTS[currentSlide].title}</h2>
                 <p className="text-white/70 text-[13px] mt-1">{FEATURED_EVENTS[currentSlide].org} · {FEATURED_EVENTS[currentSlide].location}</p>
                 <p className="text-white text-[12px] mt-2 font-bold tracking-wide">
-                  📅 {FEATURED_EVENTS[currentSlide].date} · 🏆 {FEATURED_EVENTS[currentSlide].prize}
+                  📅 {FEATURED_EVENTS[currentSlide].date} · �️ {FEATURED_EVENTS[currentSlide].fee}
                 </p>
                 <div className="flex gap-3 mt-4">
-                  <button className="bg-white text-[#0F0F1A] font-bold text-[13px] px-5 py-2.5 rounded-full transition-transform hover:scale-105">
+                  <button 
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigate(`/event/${FEATURED_EVENTS[currentSlide].id}`);
+                    }}
+                    className="bg-white text-[#0F0F1A] font-bold text-[13px] px-5 py-2.5 rounded-full transition-transform hover:scale-105 cursor-pointer relative z-20"
+                  >
                     Register Now →
-                  </button>
-                  <button className="bg-transparent border border-white text-white font-bold text-[13px] px-5 py-2.5 rounded-full transition-colors hover:bg-white/10">
-                    Visit Event →
                   </button>
                 </div>
               </div>
@@ -1072,16 +1316,26 @@ const ExplorePage = () => {
       </div>
 
       {/* 📋 SECTION 4 — Event Cards Grid */}
+      {activeCategory === "All" && (
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -10 }}
+        >
+          <h2 className="text-[20px] font-bold text-slate-900 mb-[16px]">Trending Now</h2>
+        </motion.div>
+      )}
       <motion.div layout className="grid grid-cols-2 gap-[16px]">
-        <AnimatePresence>
+        <AnimatePresence mode="popLayout">
           {displayedEvents.map((event, index) => (
-            <motion.div 
+            <motion.div
               key={event.id}
+              onClick={() => navigate(`/event/${event.id}`)}
               layout
-              initial={{ opacity: 0, scale: 0.9, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              transition={{ duration: 0.25, delay: (index % 3) * 0.05 }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.3 }}
               className="w-full h-[240px] bg-white rounded-[16px] shadow-[0_2px_8px_rgba(0,0,0,0.04)] hover:shadow-[0_8px_16px_rgba(124,58,237,0.1)] hover:-translate-y-1 transition-all overflow-hidden group cursor-pointer border border-slate-100"
             >
               <div className="relative w-full h-[150px] overflow-hidden rounded-t-[16px]">
@@ -1137,6 +1391,7 @@ const ExplorePage = () => {
             <motion.div
               key={i}
               whileHover={{ y: -3 }}
+              onClick={() => setCollegePageData({ name: college.name, cover: college.image, avatar: college.image, type: 'Institution', followers: '10K', following: '0', joined: '2024' })}
               className="w-[140px] h-[160px] flex-shrink-0 bg-white rounded-[16px] overflow-hidden shadow-[0_2px_8px_rgba(0,0,0,0.04)] hover:shadow-[0_8px_16px_rgba(124,58,237,0.1)] transition-shadow cursor-pointer border border-slate-100 flex flex-col"
             >
               <div className="h-[80px] w-full overflow-hidden">
@@ -1181,7 +1436,9 @@ const ReelsPage = () => {
     { id: 9, title: "Code Relay Winners", org: "DTU", duration: "0:37", category: "Hackathons", image: "https://images.unsplash.com/photo-1511578314322-379afb476865?w=400&auto=format&fit=crop", posterName: "Coding Club", avatar: "https://images.unsplash.com/photo-1488426862026-3ee34a7d66df?w=100&h=100&fit=crop&crop=face" },
     { id: 10, title: "Rendezvous Night Concert", org: "IIT Delhi", duration: "3:20", category: "Cultural", image: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=400&auto=format&fit=crop", posterName: "Rendezvous", avatar: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=100&h=100&fit=crop&crop=face" },
     { id: 11, title: "Shaastra 2026 Robotics", org: "IIT Madras", duration: "1:45", category: "Competitions", image: "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=400&auto=format&fit=crop", posterName: "Shaastra", avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop&crop=face" },
-    { id: 12, title: "E-Summit Keynote Highlights", org: "IIT Bombay", duration: "2:30", category: "Talks", image: "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=400&auto=format&fit=crop", posterName: "E-Cell IITB", avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=face" }
+    { id: 12, title: "E-Summit Keynote Highlights", org: "IIT Bombay", duration: "2:30", category: "Talks", image: "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=400&auto=format&fit=crop", posterName: "E-Cell IITB", avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=face" },
+    { id: 13, title: "Kshitij 2026 Aftermovie", org: "IIT Kharagpur", duration: "1:55", category: "Annual Fests", image: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=400&auto=format&fit=crop", posterName: "Kshitij", avatar: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=100&h=100&fit=crop&crop=face" },
+    { id: 14, title: "Technovanza Drone Wars", org: "VJTI Mumbai", duration: "0:59", category: "Annual Fests", image: "https://images.unsplash.com/photo-1511578314322-379afb476865?w=400&auto=format&fit=crop", posterName: "Technovanza", avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=face" }
   ];
 
   const filteredReels = REELS_DATA.filter(reel => activeCategory === "All" || reel.category === activeCategory);
@@ -1539,38 +1796,25 @@ const CategoriesPage = () => {
     { id: 4, name: "Arts & Design", events: 9, height: "180px", width: "calc(33.333% - 8px)", image: "https://images.unsplash.com/photo-1531482615713-2afd69097998?w=600&auto=format&fit=crop" },
     { id: 5, name: "Entrepreneurship", events: 7, height: "180px", width: "calc(33.333% - 8px)", image: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&auto=format&fit=crop" },
     { id: 6, name: "Networking", events: 5, height: "160px", width: "calc(50% - 6px)", image: "https://images.unsplash.com/photo-1511578314322-379afb476865?w=800&auto=format&fit=crop" },
-    { id: 7, name: "Wellness", events: 3, height: "160px", width: "calc(50% - 6px)", image: "https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=800&auto=format&fit=crop" }
+    { id: 7, name: "Wellness", events: 3, height: "160px", width: "calc(50% - 6px)", image: "https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=800&auto=format&fit=crop" },
+    { id: 8, name: "Science", events: 4, height: "180px", width: "calc(33.333% - 8px)", image: "https://images.unsplash.com/photo-1532094349884-543bc11b234d?w=800&auto=format&fit=crop" },
+    { id: 9, name: "Conferences", events: 11, height: "180px", width: "calc(33.333% - 8px)", image: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&auto=format&fit=crop" },
+    { id: 10, name: "Gaming", events: 8, height: "180px", width: "calc(33.333% - 8px)", image: "https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800&auto=format&fit=crop" }
   ];
 
   return (
     <div className="w-full pb-[40px]">
       
       {/* 🔍 SECTION 1 — Search Bar */}
-      <div className="relative w-full h-[44px] mb-[20px] group">
+      <div className="relative w-full h-[44px] mb-[28px] group">
         <div className="absolute inset-y-0 left-0 pl-[16px] flex items-center pointer-events-none">
           <Search className="w-[18px] h-[18px] text-slate-400 group-focus-within:text-[#7C3AED] transition-colors" />
         </div>
-        <input 
-          type="text" 
-          placeholder="Find your next obsession..." 
+        <input
+          type="text"
+          placeholder="Find your next obsession..."
           className="w-full h-full pl-[44px] pr-[16px] rounded-full border border-[#E5E7EB] bg-white text-[14px] text-[#0F0F1A] placeholder:text-slate-400 outline-none focus:border-[#7C3AED] focus:ring-[3px] focus:ring-[#7C3AED]/10 transition-all shadow-sm"
         />
-      </div>
-
-      {/* 🏷 SECTION 2 — Quick Filter Chips */}
-      <div className="flex items-center flex-wrap gap-[8px] mb-[28px]">
-        {QUICK_CHIPS.map((chip, idx) => (
-          <button 
-            key={idx}
-            className={`rounded-full px-[14px] py-[6px] text-[12px] font-bold transition-all shadow-sm
-              ${chip.active 
-                ? 'bg-[#7C3AED] text-white border border-[#7C3AED]' 
-                : 'bg-white text-slate-500 border border-[#E5E7EB] hover:bg-slate-50 hover:text-slate-900'
-              }`}
-          >
-            {chip.label}
-          </button>
-        ))}
       </div>
 
       {/* 🗂 SECTION 3 — Browse by Interest (Masonry Grid) */}
@@ -1630,74 +1874,1047 @@ const CategoriesPage = () => {
 
 const MyEventsPage = () => {
   const [activeTab, setActiveTab] = useState('Registered');
+  const [passModalOpen, setPassModalOpen] = useState(false);
+  const [selectedEventPass, setSelectedEventPass] = useState(null);
+  const [calendarTooltip, setCalendarTooltip] = useState(null);
+
   const tabs = ['Registered', 'Saved', 'Past'];
 
+  // Mock events with category data
+  const EVENTS_DATA = [
+    { 
+      id: 1,
+      image: "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=200&auto=format&fit=crop",
+      title: "Global AI Hackathon 2026",
+      organizer: "AI Society",
+      college: "IIT Bombay",
+      daysLeft: 2,
+      category: "Hackathon",
+      date: "Apr 18, 2026",
+      time: "10:00 AM",
+      endTime: "10:00 PM",
+      venue: "IIT Bombay, Mumbai",
+      duration: "36 Hours",
+      passId: "NAAMI-2026-001"
+    },
+    { 
+      id: 2,
+      image: "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=200&auto=format&fit=crop",
+      title: "Spring Symphony Music Night",
+      organizer: "Cultural Club",
+      college: "Bennett University",
+      daysLeft: 5,
+      category: "Cultural",
+      date: "Apr 21, 2026",
+      time: "7:00 PM",
+      endTime: "10:00 PM",
+      venue: "Open Air Auditorium",
+      passId: "NAAMI-2026-002"
+    }
+  ];
+
+  // Calendar events mapping
+  const CALENDAR_EVENTS = {
+    18: { name: "Global AI Hackathon 2026", category: "Hackathon", color: "#7C3AED" },
+    20: { name: "Bennett Hackathon 3.0", category: "Hackathon", color: "#7C3AED" },
+    21: { name: "Spring Symphony Music Night", category: "Cultural", color: "#EC4899" },
+    25: { name: "Spring Fest 2026", category: "Cultural", color: "#EC4899" }
+  };
+
+  const getCategoryColor = (category) => {
+    const colors = {
+      "Hackathon": { bg: "#7C3AED", text: "white" },
+      "Cultural": { bg: "#EC4899", text: "white" },
+      "Workshop": { bg: "#0D9488", text: "white" },
+      "Entrepreneurship": { bg: "#F97316", text: "white" },
+      "Competition": { bg: "#3B82F6", text: "white" }
+    };
+    return colors[category] || colors["Competition"];
+  };
+
+  const handleViewPass = (event) => {
+    setSelectedEventPass(event);
+    setPassModalOpen(true);
+  };
+
   return (
-    <div className="space-y-8 pb-20 px-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-black text-slate-900 uppercase tracking-[0.2em] flex items-center gap-2">
-           <LayoutGrid className="w-4 h-4 text-primary" /> My Portfolio
-        </h2>
-        <div className="flex items-center gap-2 p-1 bg-slate-50 rounded-2xl border border-slate-100">
-          {tabs.map(tab => (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              className={`px-6 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all
-                ${activeTab === tab ? 'bg-gray-900 text-white shadow-md' : 'text-slate-400 hover:text-slate-900'}`}
-            >
-              {tab}
-            </button>
-          ))}
+    <div className="w-full pb-[40px]">
+      <div className="space-y-8">
+        {/* Header with Tabs */}
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-black text-slate-900 uppercase tracking-[0.2em] flex items-center gap-2">
+             <LayoutGrid className="w-4 h-4 text-[#7C3AED]" /> My Portfolio
+          </h2>
+          <div className="flex items-center gap-2 p-1 bg-slate-50 rounded-2xl border border-slate-100">
+            {tabs.map(tab => (
+              <button
+                key={tab}
+                onClick={() => setActiveTab(tab)}
+                className={`px-6 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all
+                  ${activeTab === tab ? 'bg-gray-900 text-white shadow-md' : 'text-slate-400 hover:text-slate-900'}`}
+              >
+                {tab}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Event Cards */}
+        <div className="space-y-4">
+          {EVENTS_DATA.map((event) => {
+            const categoryColor = getCategoryColor(event.category);
+            const isUrgent = event.daysLeft <= 3;
+            
+            return (
+              <motion.div
+                key={event.id}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="bg-white rounded-[16px] border border-slate-100 p-5 flex items-center gap-6 hover:shadow-md hover:border-slate-200 transition-all"
+              >
+                {/* Event Image */}
+                <div className="w-24 h-24 rounded-2xl overflow-hidden flex-shrink-0 border border-slate-100 shadow-sm">
+                  <img src={event.image} className="w-full h-full object-cover" alt={event.title} />
+                </div>
+
+                {/* Event Info */}
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-2">
+                    {/* Category Chip */}
+                    <span className="px-[10px] py-[3px] rounded-full text-white font-bold text-[11px]" style={{ backgroundColor: categoryColor.bg }}>
+                      {event.category}
+                    </span>
+                    {/* Status Badge */}
+                    <span className="px-2 py-0.5 rounded-md bg-[#E8DFF5] text-[#7C3AED] text-[9px] font-black uppercase tracking-widest">Confirmed</span>
+                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-tight">Starts in {event.daysLeft}d</span>
+                  </div>
+
+                  {/* Event Title */}
+                  <h3 className="text-xl font-bold text-slate-900 tracking-tight">{event.title}</h3>
+
+                  {/* Urgency Text */}
+                  {isUrgent && (
+                    <p className="text-[12px] font-bold text-[#F97316] mt-1">⚡ Starting soon</p>
+                  )}
+
+                  {/* Organizer Info */}
+                  <p className="text-[13px] text-slate-500 font-bold mt-1">{event.organizer} · {event.college}</p>
+                </div>
+
+                {/* View Pass Button */}
+                <button
+                  onClick={() => handleViewPass(event)}
+                  className="px-8 py-4 rounded-xl flex items-center gap-2 shadow-lg shadow-gray-100 bg-[#7C3AED] text-white hover:bg-[#6D28D9] transition-all font-black text-[11px] uppercase tracking-widest"
+                >
+                  View Pass
+                </button>
+              </motion.div>
+            );
+          })}
+        </div>
+
+        {/* Calendar Section */}
+        <div className="bg-white rounded-[16px] border border-slate-100 p-8">
+          <div className="flex items-center justify-between mb-8">
+            <h3 className="text-sm font-black uppercase tracking-[0.2em] text-slate-900 flex items-center gap-3">
+              <Calendar className="w-5 h-5 text-[#7C3AED]" /> ACADEMIC TIMELINE
+            </h3>
+            <button className="text-[10px] font-black uppercase text-[#7C3AED] tracking-widest hover:underline decoration-2 underline-offset-4">Full Schedule</button>
+          </div>
+
+          {/* Calendar Grid */}
+          <div className="grid grid-cols-7 gap-3 relative">
+            {Array.from({length: 31}).map((_, i) => {
+              const dateNum = i + 1;
+              const hasEvent = CALENDAR_EVENTS[dateNum];
+              const isToday = [18, 20, 22].includes(dateNum);
+
+              return (
+                <div key={i} className="relative">
+                  <button
+                    onClick={() => hasEvent && setCalendarTooltip(hasEvent ? dateNum : null)}
+                    className={`aspect-square rounded-xl flex items-center justify-center text-[10px] font-black border transition-all w-full
+                      ${isToday 
+                        ? 'bg-[#7C3AED] text-white border-[#7C3AED] shadow-lg shadow-[#7C3AED]/20 scale-110' 
+                        : 'bg-white text-slate-400 border-slate-100 shadow-sm hover:border-[#7C3AED]/20 cursor-pointer'
+                      }`}
+                  >
+                    {dateNum}
+                    
+                    {/* Event Dots */}
+                    {hasEvent && !isToday && (
+                      <div className="absolute -bottom-1 left-1/2 transform -translate-x-1/2 w-1.5 h-1.5 rounded-full" style={{ backgroundColor: hasEvent.color }} />
+                    )}
+                  </button>
+
+                  {/* Tooltip */}
+                  {calendarTooltip === dateNum && hasEvent && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -10 }}
+                      animate={{ opacity: 1, y: -5 }}
+                      className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 bg-white border border-slate-100 rounded-[10px] shadow-lg p-3.5 z-40 w-max"
+                    >
+                      <p className="text-[13px] font-bold text-slate-900">{hasEvent.name}</p>
+                      <p className="text-[11px] text-slate-500 mt-1">{hasEvent.category}</p>
+                      <button onClick={() => handleViewPass(EVENTS_DATA[0])} className="text-[11px] text-[#7C3AED] font-bold mt-2 hover:underline">View Pass →</button>
+                    </motion.div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
 
-      <div className="space-y-4">
-        {MOCK_DATA.events.slice(0, 2).map((event, i) => (
-          <BentoCard key={i} className="p-5 flex items-center gap-6 border-slate-100 hover:border-primary/20">
-            <div className="w-24 h-24 rounded-2xl overflow-hidden flex-shrink-0 border border-slate-100 shadow-sm">
-              <img src={event.image} className="w-full h-full object-cover" alt="Event" />
-            </div>
-            <div className="flex-1">
-              <div className="flex items-center gap-2 mb-2">
-                <span className="px-2 py-0.5 rounded-md bg-[#E8DFF5] text-primary text-[9px] font-black uppercase tracking-widest">Confirmed</span>
-                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-tight">Starts in 4d 12h</span>
+      {/* View Pass Modal */}
+      <AnimatePresence>
+        {passModalOpen && selectedEventPass && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            onClick={() => setPassModalOpen(false)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-4"
+          >
+            {/* Pass Card */}
+            <motion.div
+              initial={{ scale: 0.85, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.85, opacity: 0 }}
+              transition={{ duration: 0.3, ease: [0.34, 1.56, 0.64, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-[420px] bg-white rounded-[24px] overflow-hidden shadow-2xl"
+            >
+              {/* Top: Event Banner */}
+              <div className="relative h-[160px] overflow-hidden bg-slate-300">
+                <img 
+                  src={selectedEventPass.image} 
+                  alt={selectedEventPass.title}
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0" style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.5) 0%, transparent 100%)' }} />
+
+                {/* Top Left: Category Chip */}
+                <div className="absolute top-4 left-4">
+                  <span className="px-[10px] py-[3px] rounded-full text-white font-bold text-[11px] bg-[#7C3AED]">
+                    {selectedEventPass.category}
+                  </span>
+                </div>
+
+                {/* Top Right: Close Button */}
+                <button onClick={() => setPassModalOpen(false)} className="absolute top-4 right-4 bg-white/90 hover:bg-white text-slate-900 rounded-full w-8 h-8 flex items-center justify-center transition-all">
+                  <X className="w-5 h-5" />
+                </button>
+
+                {/* Bottom: Event Name */}
+                <div className="absolute bottom-0 left-0 right-0 p-4">
+                  <h2 className="text-white font-bold text-[20px] leading-tight drop-shadow-md">{selectedEventPass.title}</h2>
+                  <p className="text-white/80 text-[13px] mt-1 drop-shadow-sm">{selectedEventPass.college}</p>
+                </div>
               </div>
-              <h3 className="text-xl font-bold text-slate-900 tracking-tight">{event.title}</h3>
-              <p className="text-[13px] text-slate-500 font-bold mt-1">{event.organizer} · {event.college}</p>
-            </div>
-            <div className="flex gap-3">
-              <RippleButton variant="secondary" className="p-4 rounded-xl border-none">
-                 <Search className="w-5 h-5 text-primary" />
-              </RippleButton>
-              <RippleButton className="px-8 py-4 rounded-xl flex items-center gap-2 shadow-lg shadow-gray-100">
-                <span className="text-[11px] font-black uppercase tracking-widest text-white">View Pass</span>
-              </RippleButton>
-            </div>
-          </BentoCard>
+
+              {/* Dashed Divider with Semicircles */}
+              <div className="relative h-12 flex items-center">
+                <div className="absolute -left-4 w-8 h-8 rounded-full bg-[#F8F7FF]" />
+                <div className="absolute -right-4 w-8 h-8 rounded-full bg-[#F8F7FF]" />
+                <div className="w-full h-px border-t-2 border-dashed border-[#E5E7EB]" />
+              </div>
+
+              {/* Details Section */}
+              <div className="px-6 py-5">
+                <div className="grid grid-cols-2 gap-6 mb-6">
+                  <div>
+                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">📅 Date</p>
+                    <p className="text-[14px] font-bold text-slate-900 mt-1">{selectedEventPass.date}</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">🕐 Time</p>
+                    <p className="text-[14px] font-bold text-slate-900 mt-1">{selectedEventPass.time}</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">🕕 End</p>
+                    <p className="text-[14px] font-bold text-slate-900 mt-1">{selectedEventPass.endTime}</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">📍 Venue</p>
+                    <p className="text-[14px] font-bold text-slate-900 mt-1">{selectedEventPass.venue}</p>
+                  </div>
+                </div>
+
+                {/* Duration for Hackathons */}
+                {selectedEventPass.category === "Hackathon" && (
+                  <div className="text-center mb-6 pb-6 border-b border-slate-100">
+                    <p className="text-[13px] font-bold text-[#7C3AED]">⏱ Duration: {selectedEventPass.duration}</p>
+                  </div>
+                )}
+
+                {/* QR Code Section */}
+                <div className="flex flex-col items-center py-6">
+                  {/* Placeholder QR Code SVG */}
+                  <div className="w-[140px] h-[140px] bg-slate-100 rounded-lg border-2 border-slate-300 flex items-center justify-center">
+                    <svg viewBox="0 0 140 140" className="w-full h-full p-2">
+                      <rect width="140" height="140" fill="white" />
+                      <rect x="10" y="10" width="30" height="30" fill="black" />
+                      <rect x="100" y="10" width="30" height="30" fill="black" />
+                      <rect x="10" y="100" width="30" height="30" fill="black" />
+                      <circle cx="70" cy="70" r="20" fill="black" />
+                      <rect x="40" y="40" width="60" height="60" fill="white" stroke="black" strokeWidth="2" />
+                      {Array.from({length: 25}).map((_, i) => (
+                        Math.random() > 0.5 ? (
+                          <rect key={i} x={20 + (i % 5) * 20} y={40 + Math.floor(i / 5) * 20} width="8" height="8" fill="black" />
+                        ) : null
+                      ))}
+                    </svg>
+                  </div>
+                  <p className="text-slate-400 font-bold text-[11px] mt-3">{selectedEventPass.passId}</p>
+                  <p className="text-slate-400 text-[11px] mt-1">Scan at venue entry</p>
+                </div>
+
+                {/* Bottom: Logo + Verified Badge */}
+                <div className="flex items-center justify-between pt-4 border-t border-slate-100">
+                  <div className="flex items-center gap-2">
+                    <div className="w-6 h-6 rounded-full bg-[#7C3AED] flex items-center justify-center text-white font-black text-xs">N</div>
+                    <span className="font-bold text-[13px] text-[#7C3AED]">Naami</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#D1FAE5]">
+                    <Check className="w-3 h-3 text-[#10B981]" />
+                    <span className="text-[11px] font-bold text-[#10B981]">Verified</span>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
+
+/* ────────────────────────────────────────────────────────
+   COMPONENTS: NOTIFICATIONS PAGE
+   ──────────────────────────────────────────────────────── */
+
+const NotificationsPage = () => {
+  const [activeFilter, setActiveFilter] = useState('All');
+  const [notifications, setNotifications] = useState([
+    { id: 1, type: 'Social', text: 'Ananya Roy liked your post about Smart India Hackathon', timestamp: '2 minutes ago', image: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop&crop=face', group: 'TODAY', unread: true },
+    { id: 2, type: 'Events', text: '⏰ Reminder: Global AI Hackathon 2026 starts in 24 hours. Don\'t forget your QR pass!', timestamp: '1 hour ago', image: 'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=100&h=100&fit=crop', group: 'TODAY', unread: true },
+    { id: 3, type: 'Social', text: 'Kabir Singh commented on your post: "Congrats! Well deserved 🔥"', timestamp: '3 hours ago', image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=face', group: 'TODAY', unread: true },
+    { id: 4, type: 'Events', text: '🎟 Registration confirmed! You\'re registered for Eureka! Startup Summit 2026', timestamp: '5 hours ago', image: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=100&h=100&fit=crop', group: 'TODAY', unread: true },
+    { id: 5, type: 'Social', text: 'Sneha Joshi mentioned you in a post: "@Ritesh this is the project we should collab on!"', timestamp: '6 hours ago', image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=face', group: 'TODAY', unread: false },
+    { id: 6, type: 'Social', text: 'Rohan Verma started following you', timestamp: 'Yesterday, 8:45 PM', image: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=face', group: 'YESTERDAY', unread: false },
+    { id: 7, type: 'Updates', text: '🏆 You earned 150 Naami Points for attending Bennett Hackathon 3.0. Your new total: 1,250 pts', timestamp: 'Yesterday, 6:30 PM', image: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?w=100&h=100&fit=crop', group: 'YESTERDAY', unread: false },
+    { id: 8, type: 'Events', text: '📣 Mood Indigo 2026 posted by IIT Bombay Cultural Society — a club you follow', timestamp: 'Yesterday, 3:15 PM', image: 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=100&h=100&fit=crop', group: 'YESTERDAY', unread: false },
+    { id: 9, type: 'Updates', text: '⚠️ Event updated: TechKriti \'26 venue has changed to IIT Kanpur Main Auditorium', timestamp: 'Yesterday, 11:00 AM', image: 'https://images.unsplash.com/photo-1511578314322-379afb476865?w=100&h=100&fit=crop', group: 'YESTERDAY', unread: false },
+    { id: 10, type: 'Social', text: 'Priya Mehta liked your post about UI/UX Bootcamp', timestamp: 'Yesterday, 9:20 AM', image: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop&crop=face', group: 'YESTERDAY', unread: false },
+    { id: 11, type: 'Events', text: '⏳ Closing soon: Registration for Smart India Hackathon closes in 2 days. You saved this event!', timestamp: 'Apr 18, 4:00 PM', image: 'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=100&h=100&fit=crop', group: 'EARLIER THIS WEEK', unread: false },
+    { id: 12, type: 'Social', text: 'Meera Nair started following you', timestamp: 'Apr 18, 1:30 PM', image: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=100&h=100&fit=crop&crop=face', group: 'EARLIER THIS WEEK', unread: false },
+    { id: 13, type: 'Updates', text: '🏆 You earned 200 Naami Points for attending Eureka! Startup Summit 2026. Your new total: 1,100 pts', timestamp: 'Apr 17, 7:00 PM', image: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=100&h=100&fit=crop', group: 'EARLIER THIS WEEK', unread: false },
+    { id: 14, type: 'Events', text: '⏰ Reminder: UI/UX Bootcamp starts in 1 hour. Head to BITS Pilani Main Hall', timestamp: 'Apr 17, 9:00 AM', image: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?w=100&h=100&fit=crop', group: 'EARLIER THIS WEEK', unread: false },
+  ]);
+
+  const filteredNotifications = activeFilter === 'All' 
+    ? notifications 
+    : notifications.filter(n => n.type === activeFilter);
+
+  const groupedNotifications = ['TODAY', 'YESTERDAY', 'EARLIER THIS WEEK'].map(group => ({
+    name: group,
+    items: filteredNotifications.filter(n => n.group === group)
+  })).filter(g => g.items.length > 0);
+
+  const handleMarkAsRead = (id) => {
+    setNotifications(notifications.map(n => n.id === id ? { ...n, unread: false } : n));
+  };
+
+  const handleMarkAllAsRead = () => {
+    setNotifications(notifications.map(n => ({ ...n, unread: false })));
+  };
+
+  const getTypeIcon = (type) => {
+    const icons = {
+      'Social': '💜',
+      'Events': '📅',
+      'Updates': '⚡'
+    };
+    return icons[type] || '📌';
+  };
+
+  return (
+    <div className="w-full pb-[40px]" style={{ backgroundColor: '#F8F7FF', padding: '24px' }}>
+      {/* Header */}
+      <div className="flex items-center justify-between mb-[20px]">
+        <h1 className="font-bold text-[22px] text-[#0F0F1A]">Notifications</h1>
+        <button 
+          onClick={handleMarkAllAsRead}
+          className="text-[#7C3AED] text-[13px] font-bold hover:underline"
+        >
+          Mark all as read
+        </button>
+      </div>
+
+      {/* Filter Tabs */}
+      <div className="flex items-center gap-2 mb-[20px]">
+        {['All', 'Events', 'Social', 'Updates'].map(tab => (
+          <button
+            key={tab}
+            onClick={() => setActiveFilter(tab)}
+            className={`rounded-full px-[14px] py-[6px] text-[12px] font-bold transition-all
+              ${activeFilter === tab
+                ? 'bg-[#7C3AED] text-white border border-[#7C3AED]'
+                : 'bg-white text-slate-500 border border-[#E5E7EB] hover:bg-slate-50'
+              }`}
+          >
+            {tab}
+          </button>
         ))}
       </div>
 
-      {/* Mini Calendar - Clean UI */}
-      <BentoCard className="p-8 border-slate-100 bg-slate-50/30">
-        <div className="flex items-center justify-between mb-8">
-          <h3 className="text-sm font-black uppercase tracking-[0.2em] text-slate-900 flex items-center gap-3">
-            <Calendar className="w-5 h-5 text-primary" /> ACADEMIC TIMELINE
-          </h3>
-          <button className="text-[10px] font-black uppercase text-primary tracking-widest hover:underline decoration-2 underline-offset-4">Full Schedule</button>
-        </div>
-        <div className="grid grid-cols-7 gap-3">
-          {Array.from({length: 31}).map((_, i) => (
-            <div 
-              key={i} 
-              className={`aspect-square rounded-xl flex items-center justify-center text-[10px] font-black border transition-all
-                ${[18, 20, 22].includes(i+1) ? 'bg-primary text-white border-primary shadow-lg shadow-primary/20 scale-110' : 'bg-white text-slate-400 border-slate-100 shadow-sm hover:border-primary/20'}`}
-            >
-              {i + 1}
+      {/* Notifications Grouped by Time */}
+      <div className="space-y-2">
+        {groupedNotifications.length > 0 ? (
+          groupedNotifications.map((group, groupIdx) => (
+            <div key={group.name}>
+              <h3 className="text-[11px] font-bold uppercase text-slate-400 tracking-widest mt-4 mb-2">{group.name}</h3>
+              <div className="space-y-2">
+                {group.items.map((notification, idx) => (
+                  <motion.button
+                    key={notification.id}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: (groupIdx * 5 + idx) * 0.05 }}
+                    onClick={() => handleMarkAsRead(notification.id)}
+                    className={`w-full flex items-start gap-3 p-4 rounded-[12px] transition-all hover:bg-slate-100
+                      ${notification.unread ? 'bg-[#F3F0FF]' : 'bg-white'}`}
+                  >
+                    {/* Unread Dot */}
+                    {notification.unread && (
+                      <div className="w-2 h-2 rounded-full bg-[#7C3AED] mt-1.5 flex-shrink-0" />
+                    )}
+                    {!notification.unread && <div className="w-2 h-2 mt-1.5 flex-shrink-0" />}
+
+                    {/* Image */}
+                    <img
+                      src={notification.image}
+                      alt="notification"
+                      className="w-[44px] h-[44px] rounded-[10px] object-cover flex-shrink-0"
+                    />
+
+                    {/* Content */}
+                    <div className="flex-1 text-left">
+                      <p className="text-[14px] text-[#1F2937] leading-[1.5]">
+                        {notification.text}
+                      </p>
+                      <p className="text-[12px] text-[#9CA3AF] mt-1">{notification.timestamp}</p>
+                    </div>
+
+                    {/* Type Icon */}
+                    <span className="text-[16px] mt-1 flex-shrink-0">{getTypeIcon(notification.type)}</span>
+                  </motion.button>
+                ))}
+              </div>
             </div>
+          ))
+        ) : (
+          <div className="text-center py-12">
+            <p className="text-slate-400 text-[14px]">No notifications here</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/* ────────────────────────────────────────────────────────
+   COMPONENTS: PROFILE PAGE
+   ──────────────────────────────────────────────────────── */
+
+const ProfilePage = () => {
+  const [activeTab, setActiveTab] = useState('Posts');
+  const [eventFilter, setEventFilter] = useState('All');
+  const [organizerModalOpen, setOrganizerModalOpen] = useState(false);
+  const [contactModalOpen, setContactModalOpen] = useState(false);
+  const [bioExpanded, setBioExpanded] = useState(false);
+  const [statsDisplayed, setStatsDisplayed] = useState({ connections: 0, points: 0, events: 0 });
+
+  const PROFILE_DATA = {
+    name: 'Ritesh Sharma',
+    college: 'IIT Bombay',
+    club: 'E-Cell IITB',
+    course: 'Computer Science',
+    year: '2026',
+    bio: 'Full-stack dev & UI/UX enthusiast. Building cool things at IIT Bombay 🚀',
+    skills: ['React', 'UI/UX', 'Python'],
+    stats: { connections: 482, points: 1250, eventsAttended: 24 },
+    cover: 'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=1200&auto=format&fit=crop',
+    avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&h=200&fit=crop&crop=face',
+    contact: {
+      phone: '+91 98765 43210',
+      email: 'ritesh.sharma@iitb.ac.in',
+      collegeId: '22CS001',
+      github: 'github.com/ritesh-sharma',
+      linkedin: 'linkedin.com/in/ritesh-sharma'
+    }
+  };
+
+  // Animate stats on mount
+  useEffect(() => {
+    const duration = 1000;
+    const steps = 30;
+    const stepDuration = duration / steps;
+    
+    let currentStep = 0;
+    const interval = setInterval(() => {
+      currentStep++;
+      const progress = currentStep / steps;
+      setStatsDisplayed({
+        connections: Math.floor(482 * progress),
+        points: Math.floor(1250 * progress),
+        events: Math.floor(24 * progress)
+      });
+      if (currentStep >= steps) clearInterval(interval);
+    }, stepDuration);
+    
+    return () => clearInterval(interval);
+  }, []);
+
+  const TABS = ['Posts', 'Events', 'Highlights', 'Achievements', 'About'];
+
+  // Home feed posts data (same as FeedPage)
+  const HOME_POSTS = [
+    {
+      id: 1,
+      author: 'Ritesh Sharma',
+      role: 'IIT Bombay · E-Cell IITB',
+      avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=ritesh',
+      timestamp: '2 hours ago',
+      title: 'EcoTrack AI Hackathon 2026',
+      description: 'Just wrapped up an amazing hackathon focused on AI for sustainable living! 🌍\n\nOur team built EcoTrack, an AI-powered carbon footprint tracker that helps students and professionals monitor their environmental impact in real-time.\n\nKey achievements:\n✨ Won Best Innovation Award\n🎯 200+ Naami Points earned\n🤝 Connected with 15+ other developers and designers\n\nA huge thanks to all the mentors, sponsors, and fellow participants. This community is amazing! 🚀\n\n#EcoTech #AI #Sustainability #Hackathon #IITBombay',
+      location: 'IIT Bombay, Mumbai',
+      category: 'Hackathon',
+      catColor: 'bg-[#F3F0FF] text-[#7C3AED]',
+      images: ['https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=800&auto=format&fit=crop'],
+      likes: 324,
+      comments: 47,
+      liked: false
+    },
+    {
+      id: 3,
+      author: 'Ritesh Sharma',
+      role: 'IIT Bombay · E-Cell IITB',
+      avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=ritesh',
+      timestamp: '5 days ago',
+      title: 'UI/UX Design Bootcamp - Week 3 Complete',
+      description: 'Completed 3 weeks of intensive UI/UX design at BITS Pilani! 🎨\n\nWhat I learned:\n• Design systems & component libraries\n• Advanced prototyping in Figma\n• User research methodologies\n• A/B testing frameworks\n\nProud moment: My redesign of a college admission portal was selected as the best project of the batch! 🏆\n\nThanks to @designmentors for the guidance. Excited for the final project! 🚀',
+      location: 'BITS Pilani, Pilani',
+      category: 'Workshop',
+      catColor: 'bg-[#F0FAFA] text-teal-600',
+      images: ['https://images.unsplash.com/photo-1561070791-2526d30994b5?w=800&auto=format&fit=crop', 'https://images.unsplash.com/photo-1561070791-2526d30994b5?w=800&auto=format&fit=crop'],
+      likes: 289,
+      comments: 32,
+      liked: false
+    },
+    {
+      id: 8,
+      author: 'Ritesh Sharma',
+      role: 'IIT Bombay · E-Cell IITB',
+      avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=ritesh',
+      timestamp: '2 weeks ago',
+      title: 'HackIITB 2026 - Now Open Source! 🎉',
+      description: 'Excited to announce that HackIITB 2026 backend is now open source! 🚀\n\nWe\'ve been working on this for months, and we\'re thrilled to share it with the community. Whether you\'re looking to learn, contribute, or use it for your own projects, feel free to fork, star, and contribute!\n\nRepository: github.com/ritesh-sharma/hackiitb-2026\n\nFeatures:\n• Real-time event management\n• Automated leaderboard system\n• Participant analytics dashboard\n• Integration with Naami platform\n\nContributions welcome! Join us in making this the best hackathon platform ever! 💯',
+      location: 'IIT Bombay, Mumbai',
+      category: 'Open Source',
+      catColor: 'bg-[#FEF3C7] text-amber-700',
+      images: ['https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=800&auto=format&fit=crop'],
+      likes: 412,
+      comments: 89,
+      liked: false
+    }
+  ];
+
+  return (
+    <div className="w-full" style={{ backgroundColor: '#F8F7FF' }}>
+      {/* Cover Photo */}
+      <div className="relative w-full h-[200px] overflow-hidden bg-slate-300 group" style={{ borderRadius: '16px 16px 0 0' }}>
+        <img src={PROFILE_DATA.cover} alt="Cover" className="w-full h-full object-cover" />
+        <motion.button 
+          initial={{ opacity: 0 }}
+          whileHover={{ opacity: 1 }}
+          className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white shadow-lg flex items-center justify-center text-[16px] hover:bg-slate-100 transition-colors"
+        >
+          ✏️
+        </motion.button>
+      </div>
+
+      {/* Profile Header Section - LinkedIn Style */}
+      <div style={{ padding: '0 32px 24px 32px' }}>
+        
+        {/* Profile Photo */}
+        <motion.div 
+          className="relative flex-shrink-0"
+          initial={{ scale: 0.8, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ duration: 0.4 }}
+          style={{ marginTop: '-57px' }}
+        >
+          <img 
+            src={PROFILE_DATA.avatar} 
+            alt="Profile" 
+            className="w-[115px] h-[115px] rounded-full object-cover border-[3px] border-[#7C3AED]"
+          />
+        </motion.div>
+
+        {/* Name + Edit Button */}
+        <div className="flex items-center justify-between gap-4" style={{ marginTop: '12px', marginBottom: '4px' }}>
+          <h1 className="text-[22px] font-weight-700 text-[#0F0F1A]" style={{ fontWeight: 700 }}>{PROFILE_DATA.name}</h1>
+          <motion.button 
+            whileHover={{ scale: 1.1 }}
+            className="w-[28px] h-[28px] rounded-full border-2 border-slate-300 flex items-center justify-center text-[14px] hover:border-[#7C3AED] hover:text-[#7C3AED] transition-colors flex-shrink-0"
+          >
+            ✏️
+          </motion.button>
+        </div>
+
+        {/* Bio Row */}
+        <motion.div 
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.1 }}
+          className="mt-4"
+        >
+          <p className="text-[14px] text-[#4B5563] leading-relaxed">
+            {bioExpanded ? PROFILE_DATA.bio + ' I\'m passionate about creating beautiful, functional interfaces and contributing to the tech community.' : PROFILE_DATA.bio}
+            {PROFILE_DATA.bio.length > 100 && (
+              <button onClick={() => setBioExpanded(!bioExpanded)} className="text-[#7C3AED] font-bold cursor-pointer ml-1">
+                {bioExpanded ? 'less' : '... see more'}
+              </button>
+            )}
+          </p>
+        </motion.div>
+
+        {/* Course + Year Strip */}
+        <p className="text-[13px] text-[#6B7280] mt-3 font-medium">
+          B.Tech · {PROFILE_DATA.course} · Class of {PROFILE_DATA.year}
+        </p>
+
+        {/* College + Club Pills */}
+        <motion.div 
+          className="flex items-center gap-2 mt-2"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.15 }}
+        >
+          <span className="px-4 py-1.5 bg-[#F3F3F3] text-[#4B5563] rounded-full text-[13px] font-bold">
+            🏫 {PROFILE_DATA.college}
+          </span>
+          <span className="px-4 py-1.5 bg-[#F3F0FF] text-[#7C3AED] rounded-full text-[13px] font-bold">
+            ⚡ {PROFILE_DATA.club}
+          </span>
+        </motion.div>
+
+        {/* Stats Row */}
+        <div className="flex items-center justify-start gap-6 py-4 mt-4 border-t border-b border-slate-200">
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.2 }}
+          >
+            <p className="text-[18px] font-bold text-[#0F0F1A]">{statsDisplayed.connections}</p>
+            <p className="text-[11px] uppercase tracking-widest font-bold text-slate-400 mt-1">Connections</p>
+          </motion.div>
+          <div className="w-px h-[40px] bg-slate-200" />
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.25 }}
+          >
+            <p className="text-[18px] font-bold text-[#0F0F1A]">{statsDisplayed.points}</p>
+            <p className="text-[11px] uppercase tracking-widest font-bold text-slate-400 mt-1">Points</p>
+          </motion.div>
+          <div className="w-px h-[40px] bg-slate-200" />
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.3 }}
+          >
+            <p className="text-[18px] font-bold text-[#0F0F1A]">{statsDisplayed.events}</p>
+            <p className="text-[11px] uppercase tracking-widest font-bold text-slate-400 mt-1">Events Attended</p>
+          </motion.div>
+        </div>
+
+        {/* Action Buttons */}
+        <motion.div 
+          className="flex gap-2.5 mt-4 mb-6"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.35 }}
+        >
+          <button 
+            onClick={() => setContactModalOpen(true)}
+            className="flex-1 px-6 py-2 rounded-[999px] bg-[#7C3AED] text-white font-bold text-[13px] hover:bg-[#6D28D9] transition-all"
+          >
+            💬 Contact
+          </button>
+          <button 
+            onClick={() => setOrganizerModalOpen(true)}
+            className="flex-1 px-6 py-2 rounded-[999px] border-2 border-[#F97316] text-[#F97316] font-bold text-[13px] hover:bg-[#F97316] hover:text-white transition-all"
+          >
+            🎪 Become Organizer
+          </button>
+        </motion.div>
+
+        {/* Tabs */}
+        <div className="flex items-center gap-8 border-b border-slate-200 pt-2 mb-6">
+          {TABS.map(tab => (
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              className={`pb-4 text-[14px] font-bold transition-all relative
+                ${activeTab === tab
+                  ? 'text-[#7C3AED]'
+                  : 'text-slate-500 hover:text-slate-900'
+                }`}
+            >
+              {tab}
+              {activeTab === tab && (
+                <motion.div 
+                  layoutId="activeTab"
+                  className="absolute bottom-0 left-0 right-0 h-[3px] bg-[#7C3AED]" 
+                />
+              )}
+            </button>
           ))}
         </div>
-      </BentoCard>
+
+        {/* Tab Content */}
+        {activeTab === 'Posts' && (
+          <div className="space-y-6 pb-20">
+            {HOME_POSTS.map((post, idx) => (
+              <motion.div 
+                key={post.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: idx * 0.1, duration: 0.3 }}
+                className="bg-white rounded-[16px] shadow-sm border border-slate-100 p-5"
+              >
+                {/* Post Header */}
+                <div className="flex items-start justify-between mb-4">
+                  <div className="flex items-center gap-3 flex-1">
+                    <img src={post.avatar} alt={post.author} className="w-10 h-10 rounded-full object-cover" />
+                    <div>
+                      <p className="font-bold text-[13px] text-slate-900">{post.author}</p>
+                      <p className="text-[12px] text-slate-500">{post.role}</p>
+                      <p className="text-[11px] text-slate-400 mt-0.5">{post.timestamp}</p>
+                    </div>
+                  </div>
+                  <button className="text-[16px] hover:opacity-60 transition-opacity">···</button>
+                </div>
+
+                {/* Post Title */}
+                <h3 className="text-[14px] font-bold text-slate-900 mb-3">{post.title}</h3>
+
+                {/* Post Description */}
+                <p className="text-[14px] text-slate-700 whitespace-pre-line mb-4 leading-relaxed">{post.description}</p>
+
+                {/* Category + Location */}
+                <div className="flex items-center gap-3 mb-4 pb-4 border-b border-slate-100">
+                  <span className={`px-3 py-1 rounded-full text-[11px] font-bold ${post.catColor}`}>
+                    {post.category}
+                  </span>
+                  <span className="text-[12px] text-slate-500 flex items-center gap-1">
+                    📍 {post.location}
+                  </span>
+                </div>
+
+                {/* Images Grid */}
+                {post.images && post.images.length > 0 && (
+                  <div className="mb-4">
+                    <div className={`grid gap-2 ${
+                      post.images.length === 1 ? 'grid-cols-1' :
+                      post.images.length === 2 ? 'grid-cols-2' :
+                      'grid-cols-3'
+                    }`}>
+                      {post.images.map((img, i) => (
+                        <motion.img
+                          key={i}
+                          src={img}
+                          alt={`Post image ${i + 1}`}
+                          className="w-full h-[200px] rounded-[8px] object-cover hover:brightness-90 transition-all cursor-pointer"
+                          whileHover={{ scale: 1.02 }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Post Stats */}
+                <div className="text-[12px] text-slate-500 mb-4 pb-4 border-b border-slate-100">
+                  <span className="font-bold">{post.likes} likes</span> · <span>{post.comments} comments</span>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex items-center justify-around text-[13px] font-bold text-slate-600">
+                  <button className="flex items-center gap-2 py-2 px-4 rounded-[8px] hover:bg-slate-100 transition-colors">
+                    👍 Like
+                  </button>
+                  <button className="flex items-center gap-2 py-2 px-4 rounded-[8px] hover:bg-slate-100 transition-colors">
+                    💬 Comment
+                  </button>
+                  <button className="flex items-center gap-2 py-2 px-4 rounded-[8px] hover:bg-slate-100 transition-colors">
+                    📌 Save
+                  </button>
+                  <button className="flex items-center gap-2 py-2 px-4 rounded-[8px] hover:bg-slate-100 transition-colors">
+                    📤 Share
+                  </button>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        )}
+
+        {activeTab === 'Events' && (
+          <div className="pb-20">
+            <div className="flex gap-2 mb-6">
+              {['All', 'Hackathons', 'Cultural', 'Workshops', 'Competitions'].map(cat => (
+                <button
+                  key={cat}
+                  onClick={() => setEventFilter(cat)}
+                  className={`px-4 py-2 rounded-full text-[12px] font-bold transition-all
+                    ${eventFilter === cat
+                      ? 'bg-[#7C3AED] text-white'
+                      : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                    }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+            <div className="grid grid-cols-3 gap-4">
+              {Array.from({length: 6}).map((_, i) => (
+                <motion.div
+                  key={i}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="relative bg-slate-300 rounded-[12px] h-[200px] overflow-hidden group"
+                >
+                  <img 
+                    src={`https://images.unsplash.com/photo-150${440 + i}384308090-c894fdcc538d?w=400&auto=format&fit=crop`}
+                    alt="Event"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-black/30 group-hover:bg-black/40 transition-colors" />
+                  <div className="absolute top-3 right-3 bg-green-500 text-white px-2.5 py-1 rounded-full text-[11px] font-bold">
+                    ✓ Attended
+                  </div>
+                  <div className="absolute bottom-0 inset-x-0 p-4 bg-gradient-to-t from-black to-transparent">
+                    <p className="text-white font-bold text-[14px]">Event {i + 1}</p>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'Highlights' && (
+          <div className="pb-20">
+            <div className="grid grid-cols-3 gap-4">
+              {Array.from({length: 6}).map((_, i) => (
+                <motion.div
+                  key={i}
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  whileInView={{ opacity: 1, scale: 1 }}
+                  className="bg-slate-300 rounded-[12px] aspect-[9/16] overflow-hidden group cursor-pointer"
+                >
+                  <img 
+                    src={`https://images.unsplash.com/photo-${1492684223066 + i}?w=400&auto=format&fit=crop`}
+                    alt="Highlight"
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform"
+                  />
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'Achievements' && (
+          <div className="pb-20">
+            <h3 className="text-[16px] font-bold text-slate-900 mb-6">Badges Earned (8)</h3>
+            <div className="grid grid-cols-4 gap-4 mb-12">
+              {[
+                { emoji: '🏆', name: 'First Hackathon', desc: 'Attended your first hackathon', date: 'Apr 2025' },
+                { emoji: '🎯', name: '10 Events', desc: 'Attended 10 events', date: 'Jan 2026' },
+                { emoji: '⭐', name: 'Top Contributor', desc: 'Earned 1000+ points', date: 'Mar 2026' },
+                { emoji: '🔥', name: 'Streak', desc: 'Registered 5 events in a row', date: 'Feb 2026' },
+                { emoji: '🎪', name: 'Cultural Explorer', desc: 'Attended 3 cultural fests', date: 'Dec 2025' },
+                { emoji: '💻', name: 'Code Warrior', desc: 'Won a hackathon', date: 'Nov 2025' },
+                { emoji: '🤝', name: 'Connector', desc: '400+ connections', date: 'Mar 2026' },
+                { emoji: '🌟', name: 'Early Adopter', desc: 'Joined Naami in beta', date: 'Sep 2025' }
+              ].map((badge, i) => (
+                <motion.div
+                  key={i}
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  whileInView={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: i * 0.05 }}
+                  className="bg-white rounded-[16px] shadow-sm p-4 text-center hover:shadow-md transition-shadow"
+                >
+                  <p className="text-[28px] mb-2">{badge.emoji}</p>
+                  <p className="text-[13px] font-bold text-slate-900">{badge.name}</p>
+                  <p className="text-[11px] text-slate-500 mt-1">{badge.desc}</p>
+                  <p className="text-[10px] text-slate-400 mt-2">{badge.date}</p>
+                </motion.div>
+              ))}
+            </div>
+
+            <h3 className="text-[16px] font-bold text-slate-900 mb-6 mt-12">Points History</h3>
+            <div className="space-y-4">
+              {[
+                { event: 'Global AI Hackathon 2026', points: 200, date: 'Apr 18' },
+                { event: 'Bennett Hackathon 3.0', points: 150, date: 'Apr 20' },
+                { event: 'UI/UX Bootcamp', points: 100, date: 'Apr 5' },
+                { event: 'Eureka! Startup Summit', points: 200, date: 'Mar 22' },
+                { event: 'Mood Indigo 2026', points: 150, date: 'Mar 20' }
+              ].map((item, i) => (
+                <motion.div
+                  key={i}
+                  initial={{ opacity: 0, x: -20 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  transition={{ delay: i * 0.08 }}
+                  className="flex items-center gap-4 py-3"
+                >
+                  <div className="flex flex-col items-center">
+                    <div className="w-3 h-3 rounded-full bg-[#7C3AED]" />
+                    {i < 4 && <div className="w-0.5 h-12 bg-slate-200 mt-1" />}
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-[14px] font-bold text-slate-900">{item.event}</p>
+                    <p className="text-[12px] text-slate-500 mt-1">{item.date}</p>
+                  </div>
+                  <p className="text-[14px] font-bold text-green-600">+{item.points} pts</p>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'About' && (
+          <div className="pb-20 grid grid-cols-3 gap-12">
+            <div className="col-span-2">
+              <div className="mb-8">
+                <h3 className="text-[16px] font-bold text-slate-900 mb-4">Education</h3>
+                <div className="bg-white rounded-[12px] p-6 border border-slate-100">
+                  <p className="text-[14px] font-bold text-slate-900">IIT Bombay</p>
+                  <p className="text-[13px] text-slate-600 mt-1">B.Tech Computer Science Engineering</p>
+                  <p className="text-[12px] text-slate-500 mt-1">2024 - 2026</p>
+                </div>
+              </div>
+              <div className="mb-8">
+                <h3 className="text-[16px] font-bold text-slate-900 mb-4">Skills</h3>
+                <div className="flex flex-wrap gap-2">
+                  {PROFILE_DATA.skills.concat(['JavaScript', 'TypeScript', 'Tailwind CSS', 'Design Thinking', 'Figma']).map(skill => (
+                    <span key={skill} className="bg-[#F3F0FF] text-[#7C3AED] px-4 py-2 rounded-full text-[12px] font-bold">
+                      {skill}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <h3 className="text-[16px] font-bold text-slate-900 mb-4">Bio</h3>
+                <p className="text-[14px] text-slate-600 leading-relaxed">{PROFILE_DATA.bio} I'm passionate about creating beautiful, functional interfaces and have been contributing to the tech community at IIT Bombay for over 2 years. Always eager to learn new technologies and collaborate on exciting projects.</p>
+              </div>
+            </div>
+            <div>
+              <div className="mb-8">
+                <h3 className="text-[16px] font-bold text-slate-900 mb-4">Social Links</h3>
+                <div className="space-y-2">
+                  {[
+                    { icon: '💻', label: 'GitHub', handle: '@ritesh-sharma' },
+                    { icon: '🔗', label: 'LinkedIn', handle: 'ritesh-sharma' },
+                    { icon: '𝕏', label: 'Twitter', handle: '@ritesh_codes' }
+                  ].map(link => (
+                    <button key={link.label} className="w-full px-4 py-2.5 border border-slate-200 rounded-full text-left text-[13px] font-bold text-slate-900 hover:bg-slate-50 transition-colors">
+                      {link.icon} {link.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="mb-8">
+                <h3 className="text-[16px] font-bold text-slate-900 mb-4">Joined Naami</h3>
+                <p className="text-[14px] text-slate-600">September 2025</p>
+              </div>
+              <div>
+                <h3 className="text-[16px] font-bold text-slate-900 mb-4">College</h3>
+                <div className="px-4 py-2.5 border border-slate-200 rounded-full inline-flex items-center gap-2">
+                  <span>🏢 IIT Bombay</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Contact Modal */}
+      <AnimatePresence>
+        {contactModalOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setContactModalOpen(false)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-4"
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              transition={{ duration: 0.3 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-[420px] bg-white rounded-[20px] p-7 shadow-2xl"
+            >
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-[18px] font-bold text-slate-900">Contact Info</h2>
+                <button onClick={() => setContactModalOpen(false)} className="text-[18px] text-slate-400 hover:text-slate-900">✕</button>
+              </div>
+
+              {[
+                { icon: '📱', label: 'Phone', value: PROFILE_DATA.contact.phone, color: 'bg-green-100 text-green-600', link: false },
+                { icon: '✉️', label: 'Email', value: PROFILE_DATA.contact.email, color: 'bg-purple-100 text-purple-600', link: false },
+                { icon: '🎓', label: 'College ID', value: PROFILE_DATA.contact.collegeId, extra: 'IIT Bombay', color: 'bg-blue-100 text-blue-600', link: false },
+                { icon: '💻', label: 'GitHub', value: PROFILE_DATA.contact.github, color: 'bg-gray-100 text-gray-900', link: true },
+                { icon: '💼', label: 'LinkedIn', value: PROFILE_DATA.contact.linkedin, color: 'bg-blue-50 text-blue-700', link: true }
+              ].map((contact, i) => (
+                <motion.div
+                  key={i}
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: i * 0.08 }}
+                  className={`flex items-center gap-4 py-3 ${i < 4 ? 'border-b border-slate-100' : ''}`}
+                >
+                  <div className={`w-10 h-10 rounded-full flex items-center justify-center text-[16px] ${contact.color}`}>
+                    {contact.icon}
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-[12px] text-slate-500 font-medium">{contact.label}</p>
+                    {contact.link ? (
+                      <a href={`https://${contact.value}`} target="_blank" rel="noopener noreferrer" className="text-[13px] font-bold text-[#7C3AED] hover:underline">
+                        {contact.value}
+                      </a>
+                    ) : (
+                      <>
+                        <p className="text-[13px] font-bold text-slate-900">{contact.value}</p>
+                        {contact.extra && <p className="text-[12px] text-slate-500">{contact.extra}</p>}
+                      </>
+                    )}
+                  </div>
+                </motion.div>
+              ))}
+
+              <button onClick={() => setContactModalOpen(false)} className="w-full mt-6 py-2.5 text-[#7C3AED] font-bold text-[13px] hover:text-[#6D28D9]">
+                Close
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
@@ -1828,101 +3045,228 @@ const CountdownTimer = ({ initialDays, initialHours, initialMinutes }) => {
   );
 };
 
-const RightPanel = () => {
-  const CardContainer = ({ children, className = "", delay = 0 }) => (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay }}
-      whileHover={{ y: -2, boxShadow: '0 12px 24px -8px rgba(0,0,0,0.15)' }}
-      className={`bg-white rounded-[16px] shadow-[0_2px_12px_rgba(0,0,0,0.04)] p-4 transition-all ${className}`}
-    >
-      {children}
-    </motion.div>
-  );
+export const bennettEvents = [
+  { name: 'Bennett Hackathon 3.0', club: 'Tech Club', date: 'Apr 20', fee: '₹199', category: 'Hackathon', img: 'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&fit=crop&w=400', eventId: 'bennett-hackathon' },
+  { name: 'Spring Fest 2026', club: 'Cultural Society', date: 'Apr 25', fee: 'Free', category: 'Cultural', img: 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=400', eventId: 'spring-fest' },
+  { name: 'Web Dev Workshop', club: 'Coding Club', date: 'Apr 15', fee: '₹99', category: 'Workshop', img: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=400', eventId: 'web-dev-workshop' },
+  { name: 'Bennett MUN 2026', club: 'MUN Society', date: 'May 5', fee: '₹299', category: 'Competition', img: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=400', eventId: 'bennett-mun' },
+  { name: 'E-Summit Bennett', club: 'E-Cell', date: 'May 12', fee: '₹499', category: 'Entrepreneurship', img: 'https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=400', eventId: 'e-summit' },
+  { name: 'Photography Walk', club: 'Photography Club', date: 'Apr 28', fee: 'Free', category: 'Workshop', img: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400', eventId: 'photo-walk' },
+];
 
-  const SectionHeader = ({ icon, text, extra }) => (
-    <div className="flex items-center gap-2 mb-4">
-      {icon && <div className="w-5 flex items-center justify-center font-normal">{icon}</div>}
-      <div className="text-[11px] uppercase tracking-[0.08em] font-bold text-slate-500">
-        {text}
+const BennettCard1 = ({ navigate, setCollegePageData, CardContainer, SectionHeader }) => {
+  const [eventIndex, setEventIndex] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setEventIndex((prev) => (prev + 2 >= bennettEvents.length ? 0 : prev + 2));
+    }, 4000);
+    return () => clearInterval(timer);
+  }, []);
+
+  return (
+    <CardContainer delay={0}>
+      <SectionHeader 
+        icon="🏫" 
+        text="BENNETT UNIVERSITY" 
+        className="cursor-pointer hover:bg-[#F3F0FF] p-2 -my-2 -mx-2 rounded-lg transition-colors"
+        onClick={() => setCollegePageData({ id: 'bennett', name: 'Bennett University' })}
+      />
+
+      {/* Calendar Strip */}
+      <div className="flex justify-between w-full mb-6 mt-4">
+        {[
+          { day: 'Mon', date: '15', id: 'web-dev-workshop' },
+          { day: 'Tue', date: '16' },
+          { day: 'Wed', date: '17' },
+          { day: 'Thu', date: '18', today: true },
+          { day: 'Fri', date: '19' },
+          { day: 'Sat', date: '20', id: 'bennett-hackathon' },
+          { day: 'Sun', date: '21', id: 'spring-fest' },
+        ].map((d, i) => {
+          const currentPair = bennettEvents.slice(eventIndex, eventIndex + 2);
+          const isActive = currentPair.some(ev => ev.eventId === d.id);
+          return (
+          <div 
+            key={i} 
+            className={`flex flex-col items-center gap-1.5 min-w-[28px] ${isActive ? 'cursor-pointer hover:opacity-80' : ''}`}
+            onClick={() => isActive && navigate(`/event/${d.id}`)}
+          >
+            <span className="text-[10px] text-slate-400 font-medium">{d.day}</span>
+            <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold ${d.today ? 'bg-[#7C3AED] text-white' : 'text-slate-700'}`}>
+              {d.date}
+            </div>
+            {isActive && <div className="w-1.5 h-1.5 rounded-full bg-[#7C3AED] shadow-sm shadow-[#7C3AED]/50" />}
+          </div>
+        )})}
       </div>
-      {extra && <div className="ml-auto">{extra}</div>}
-    </div>
+
+      <div className="relative w-full overflow-hidden" style={{ minHeight: '160px' }}>
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.div
+            key={eventIndex}
+            initial={{ x: 100, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: -100, opacity: 0 }}
+            transition={{ duration: 0.3 }}
+            className="absolute inset-0 flex flex-col gap-2"
+          >
+            {bennettEvents.slice(eventIndex, eventIndex + 2).map((ev, i) => (
+              <div key={ev.eventId} className="space-y-4 shadow-sm border border-slate-50 p-3 rounded-xl hover:border-purple-100 transition-colors cursor-pointer bg-white" onClick={() => navigate(`/event/${ev.eventId}`)}>
+                <div className="flex items-start gap-3 relative">
+                  <div className={`w-2.5 h-2.5 rounded-full mt-1.5 flex-shrink-0 shadow-sm ${i === 0 ? 'bg-[#7C3AED] shadow-[#7C3AED]/30' : 'bg-pink-500 shadow-pink-500/30'}`} />
+                  <div className="flex flex-col flex-1">
+                    <div className="flex justify-between items-start">
+                      <h4 className="font-bold text-slate-900 text-[13px] leading-tight pr-2">{ev.name}</h4>
+                      <div className="px-2 py-0.5 rounded bg-slate-100 text-[9px] font-bold text-slate-500 flex-shrink-0 whitespace-nowrap">
+                        {ev.date}
+                      </div>
+                    </div>
+                    <p className="text-[10px] text-slate-500 font-medium mt-0.5">{ev.club}</p>
+                    <div className="flex items-center justify-between mt-2">
+                      <span className="text-[10px] font-bold text-slate-700 bg-slate-50 px-1.5 py-0.5 rounded border border-slate-100">
+                        {ev.fee}
+                      </span>
+                      <button 
+                        className="text-[10px] font-bold text-[#7C3AED] text-left hover:underline flex items-center gap-1"
+                        onClick={(e) => { e.stopPropagation(); navigate(`/event/${ev.eventId}`); }}
+                      >
+                        Visit Page <ArrowRight className="w-3 h-3" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </motion.div>
+        </AnimatePresence>
+      </div>
+    </CardContainer>
   );
+};
+
+const PEOPLE = [
+  { id: 'ananya-roy', name: "Ananya Roy", handle: "@ananya_dev", tag: "IIT Bombay", img: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop&crop=face" },
+  { id: 'kabir-singh', name: "Kabir Singh", handle: "@kabir_iitd", tag: "IIT Delhi", img: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=face" },
+  { id: 'priya-mehta', name: "Priya Mehta", handle: "@priya_ux", tag: "BITS Pilani", img: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop&crop=face" },
+  { id: 'rohan-verma', name: "Rohan Verma", handle: "@rohan_dtu", tag: "DTU", img: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=face" },
+  { id: 'meera-nair', name: "Meera Nair", handle: "@meera_nit", tag: "NIT Trichy", img: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=100&h=100&fit=crop&crop=face" },
+  { id: 'dev-sharma', name: "Dev Sharma", handle: "@dev_nsut", tag: "NSUT", img: "https://images.unsplash.com/photo-1488426862026-3ee34a7d66df?w=100&h=100&fit=crop&crop=face" },
+  { id: 'tanvi-reddy', name: "Tanvi Reddy", handle: "@tanvi_vit", tag: "VIT Vellore", img: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=100&h=100&fit=crop&crop=face" },
+  { id: 'sneha-joshi', name: "Sneha Joshi", handle: "@sneha_manipal", tag: "Manipal", img: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=face" },
+];
+
+const RightPanelSuggestedAccountsCard = ({ CardContainer, SectionHeader, navigate }) => {
+  const [followedIds, setFollowedIds] = useState([]);
+  const toggleFollow = (id) => {
+    setFollowedIds(prev => prev.includes(id) ? prev.filter(f => f !== id) : [...prev, id]);
+  };
+  return (
+    <CardContainer delay={0.3}>
+      <SectionHeader icon="👥" text="PEOPLE TO FOLLOW" />
+      <div className="space-y-4 max-h-[320px] overflow-y-auto no-scrollbar">
+        <AnimatePresence>
+          {PEOPLE.filter(person => !followedIds.includes(person.id)).map((person, i, arr) => {
+            return (
+              <motion.div 
+                key={person.id}
+                layout
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0, overflow: 'hidden' }}
+                transition={{ duration: 0.2 }}
+              >
+                <div className="flex items-center gap-3">
+                  <div 
+                    className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0 bg-slate-100 shadow-sm border border-slate-200 cursor-pointer hover:scale-105 transition-transform"
+                    onClick={() => navigate(`/${person.id}`)}
+                  >
+                    <img src={person.img} className="w-full h-full object-cover" alt={person.name} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h4 
+                      className="text-[13px] font-bold text-slate-900 truncate tracking-tight leading-tight cursor-pointer hover:text-[#7C3AED] transition-colors"
+                      onClick={() => navigate(`/${person.id}`)}
+                    >
+                      {person.name}
+                    </h4>
+                    <div className="flex items-center gap-1.5 mt-0.5">
+                      <span className="text-[10px] text-slate-500 font-medium truncate">{person.handle}</span>
+                      <span className="px-1.5 py-0.5 rounded-full bg-[#F3F0FF] text-[#7C3AED] border border-purple-100 text-[8px] font-black uppercase tracking-widest whitespace-nowrap">
+                        {person.tag}
+                      </span>
+                    </div>
+                  </div>
+                  <button 
+                    onClick={() => toggleFollow(person.id)}
+                    className="px-3 py-1 rounded-full border text-[10px] font-bold uppercase tracking-widest transition-all duration-200 whitespace-nowrap border-[#7C3AED] text-[#7C3AED] hover:bg-[#7C3AED] hover:text-white"
+                  >
+                    Follow
+                  </button>
+                </div>
+                {i < arr.length - 1 && <div className="h-px w-full bg-slate-50 mt-4 mb-4" />}
+              </motion.div>
+            );
+          })}
+        </AnimatePresence>
+      </div>
+    </CardContainer>
+  );
+};
+
+const CardContainer = ({ children, className = "", delay = 0 }) => (
+  <motion.div
+    initial={{ opacity: 0, y: 20 }}
+    animate={{ opacity: 1, y: 0 }}
+    transition={{ duration: 0.4, delay }}
+    whileHover={{ y: -2, boxShadow: '0 12px 24px -8px rgba(0,0,0,0.15)' }}
+    className={`bg-white rounded-[16px] shadow-[0_2px_12px_rgba(0,0,0,0.04)] p-4 transition-all ${className}`}
+  >
+    {children}
+  </motion.div>
+);
+
+const SectionHeader = ({ icon, text, extra, onClick, className = '' }) => (
+  <div 
+    className={`flex items-center gap-2 mb-4 ${className}`}
+    onClick={onClick}
+  >
+    {icon && <div className="w-5 flex items-center justify-center font-normal">{icon}</div>}
+    <div className="text-[11px] uppercase tracking-[0.08em] font-bold text-slate-500">
+      {text}
+    </div>
+    {extra && <div className="ml-auto">{extra}</div>}
+  </div>
+);
+
+const RightPanel = ({ setCollegePageData, setActiveTab }) => {
+  const navigate = useNavigate();
 
   return (
     <div className="flex flex-col gap-[14px] bg-[#F8F7FF] p-4 rounded-3xl min-h-full overflow-y-auto no-scrollbar">
       
       {/* CARD 1 - Bennett University Events */}
-      <CardContainer delay={0}>
-        <SectionHeader icon="🏫" text="BENNETT UNIVERSITY" />
-        
-        {/* Calendar Strip */}
-        <div className="flex justify-between w-full mb-6">
-          {[
-            { day: 'Mon', date: '15' },
-            { day: 'Tue', date: '16' },
-            { day: 'Wed', date: '17' },
-            { day: 'Thu', date: '18' },
-            { day: 'Fri', date: '19' },
-            { day: 'Sat', date: '20', hasEvent: true, today: true },
-            { day: 'Sun', date: '21' },
-          ].map((d, i) => (
-            <div key={i} className="flex flex-col items-center gap-1.5 min-w-[28px]">
-              <span className="text-[10px] text-slate-400 font-medium">{d.day}</span>
-              <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold ${d.today ? 'bg-[#7C3AED] text-white' : 'text-slate-700'}`}>
-                {d.date}
-              </div>
-              {d.hasEvent && <div className="w-1.5 h-1.5 rounded-full bg-[#7C3AED]" />}
-            </div>
-          ))}
-        </div>
-
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-start gap-3">
-              <div className="w-2.5 h-2.5 rounded-full bg-[#7C3AED] mt-1.5 flex-shrink-0" />
-              <div className="flex flex-col">
-                <h4 className="font-bold text-slate-900 text-[13px] leading-tight">Bennett Hackathon 3.0</h4>
-                <p className="text-[10px] text-slate-500 font-medium mt-0.5">Tech Club</p>
-                <button className="text-[10px] font-bold text-[#7C3AED] text-left mt-1 hover:underline">Register →</button>
-              </div>
-            </div>
-            <div className="px-2.5 py-1 rounded-md bg-slate-100 text-[10px] font-bold text-slate-500 flex-shrink-0">
-              Apr 20
-            </div>
-          </div>
-
-          <div className="h-px w-full bg-slate-100" />
-
-          <div className="flex items-center justify-between">
-            <div className="flex items-start gap-3">
-              <div className="w-2.5 h-2.5 rounded-full bg-pink-500 mt-1.5 flex-shrink-0" />
-              <div className="flex flex-col">
-                <h4 className="font-bold text-slate-900 text-[13px] leading-tight">Spring Fest 2026</h4>
-                <p className="text-[10px] text-slate-500 font-medium mt-0.5">Cultural Society</p>
-                <button className="text-[10px] font-bold text-[#7C3AED] text-left mt-1 hover:underline">Register →</button>
-              </div>
-            </div>
-            <div className="px-2.5 py-1 rounded-md bg-slate-100 text-[10px] font-bold text-slate-500 flex-shrink-0">
-              Apr 25
-            </div>
-          </div>
-        </div>
-      </CardContainer>
+      <BennettCard1 navigate={navigate} setCollegePageData={setCollegePageData} CardContainer={CardContainer} SectionHeader={SectionHeader} />
 
       {/* CARD 2 - Trending Nationwide */}
       <CardContainer delay={0.1} className="overflow-hidden">
-        <SectionHeader icon="🔥" text="TRENDING NATIONWIDE" />
-        
-        <div className="w-full mb-3">
-          <TrendingCarousel />
-        </div>
+        <div
+          onClick={() => {
+            navigate('/feed?tab=explore&category=All');
+            setActiveTab('explore');
+          }}
+          className="group cursor-pointer"
+        >
+          <SectionHeader icon="🔥" text="TRENDING NATIONWIDE" />
 
-        <div className="h-px w-full bg-slate-100 mb-3" />
-        <div className="flex justify-end">
-          <button className="text-[12px] font-bold text-[#7C3AED] hover:underline">View All Trending →</button>
+          <div className="w-full mb-3 pointer-events-none group-hover:opacity-90 transition-opacity">
+            <TrendingCarousel />
+          </div>
+
+          <div className="h-px w-full bg-slate-100 mb-3" />
+          <div className="flex justify-end">
+            <button className="text-[12px] font-bold text-[#7C3AED] group-hover:underline">View All Trending →</button>
+          </div>
         </div>
       </CardContainer>
 
@@ -1946,7 +3290,7 @@ const RightPanel = () => {
               </div>
               <div className="flex justify-between items-center px-1">
                 <span className="text-[10px] text-slate-500 font-medium">340/500 seats filled</span>
-                <button className="text-[11px] font-bold text-[#EF4444] hover:underline">Register Now →</button>
+                <button onClick={() => navigate('/event/4')} className="text-[11px] font-bold text-[#EF4444] hover:underline cursor-pointer">Register Now →</button>
               </div>
             </div>
           </div>
@@ -1964,7 +3308,7 @@ const RightPanel = () => {
               </div>
               <div className="flex justify-between items-center px-1">
                 <span className="text-[10px] text-slate-500 font-medium">89/100 seats filled</span>
-                <button className="text-[11px] font-bold text-[#EF4444] hover:underline">Register Now →</button>
+                <button onClick={() => navigate('/event/3')} className="text-[11px] font-bold text-[#EF4444] hover:underline cursor-pointer">Register Now →</button>
               </div>
             </div>
           </div>
@@ -1972,54 +3316,437 @@ const RightPanel = () => {
       </CardContainer>
 
       {/* CARD 4 - Suggested Accounts */}
-      <CardContainer delay={0.3}>
-        <SectionHeader icon="👥" text="PEOPLE TO FOLLOW" />
-        
-        <div className="space-y-4">
-          {[
-            {
-              name: "Ananya Roy",
-              handle: "@ananya_dev",
-              tag: "IIT Bombay",
-              img: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop&crop=face"
-            },
-            {
-              name: "Kabir Singh",
-              handle: "@kabir_iitd",
-              tag: "IIT Delhi",
-              img: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=face"
-            },
-            {
-              name: "Priya Mehta",
-              handle: "@priya_ux",
-              tag: "BITS Pilani",
-              img: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop&crop=face"
-            }
-          ].map((person, i) => (
-            <div key={i}>
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0 bg-slate-100 shadow-sm border border-slate-200">
-                  <img src={person.img} className="w-full h-full object-cover" alt={person.name} />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <h4 className="text-[13px] font-bold text-slate-900 truncate tracking-tight leading-tight">{person.name}</h4>
-                  <div className="flex items-center gap-1.5 mt-0.5">
-                    <span className="text-[10px] text-slate-500 font-medium truncate">{person.handle}</span>
-                    <span className="px-1.5 py-0.5 rounded-full bg-[#F3F0FF] text-[#7C3AED] border border-purple-100 text-[8px] font-black uppercase tracking-widest whitespace-nowrap">
-                      {person.tag}
-                    </span>
-                  </div>
-                </div>
-                <button className="px-3 py-1 rounded-full border border-[#7C3AED] text-[#7C3AED] text-[10px] font-bold uppercase tracking-widest hover:bg-[#7C3AED] hover:text-white transition-colors whitespace-nowrap">
-                  Follow
-                </button>
+      <RightPanelSuggestedAccountsCard CardContainer={CardContainer} SectionHeader={SectionHeader} navigate={navigate} />
+    </div>
+  );
+};
+
+/* ────────────────────────────────────────────────────────
+   COMPONENTS: INTERACTIVE CALENDAR
+   ──────────────────────────────────────────────────────── */
+
+const interactiveCalendarEvents = [
+  { date: new Date(2026, 3, 15), title: "Web Dev Workshop", color: "#0D9488", time: "10:00 AM" },
+  { date: new Date(2026, 3, 20), title: "Bennett Hackathon 3.0", color: "#7C3AED", time: "9:00 AM" },
+  { date: new Date(2026, 3, 25), title: "Spring Fest 2026", color: "#EC4899", time: "11:00 AM" },
+  { date: new Date(2026, 3, 28), title: "Photography Walk", color: "#0D9488", time: "5:00 PM" },
+  { date: new Date(2026, 4, 5), title: "Bennett MUN 2026", color: "#EAB308", time: "10:00 AM" },
+  { date: new Date(2026, 4, 12), title: "E-Summit Bennett", color: "#F97316", time: "9:00 AM" }
+];
+
+const InteractiveCalendar = () => {
+  const [currentDate, setCurrentDate] = useState(new Date(2026, 3, 1));
+  const [selectedDate, setSelectedDate] = useState(null);
+
+  const daysInMonth = (year, month) => new Date(year, month + 1, 0).getDate();
+  const firstDayOfMonth = (year, month) => new Date(year, month, 1).getDay();
+
+  const prevMonth = () => setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1));
+  const nextMonth = () => setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1));
+
+  const year = currentDate.getFullYear();
+  const month = currentDate.getMonth();
+  const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const dayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+  const numDays = daysInMonth(year, month);
+  const startDay = firstDayOfMonth(year, month);
+  // Adjust so Monday is 0, Sunday is 6
+  const emptyDaysCount = (startDay + 6) % 7;
+
+  const days = [];
+  for (let i = 0; i < emptyDaysCount; i++) days.push(null);
+  for (let i = 1; i <= numDays; i++) days.push(new Date(year, month, i));
+
+  const handleDateClick = (date) => {
+    if (date) {
+      if (selectedDate && date.getTime() === selectedDate.getTime()) {
+        setSelectedDate(null);
+      } else {
+        setSelectedDate(date);
+      }
+    }
+  };
+
+  const getEventsForDate = (date) => {
+    if (!date) return [];
+    return interactiveCalendarEvents.filter(e =>
+      e.date.getFullYear() === date.getFullYear() &&
+      e.date.getMonth() === date.getMonth() &&
+      e.date.getDate() === date.getDate()
+    );
+  };
+
+  const todayStr = new Date(2026, 3, 18).toDateString(); // Hardcoded mock today
+
+  return (
+    <div className="bg-white rounded-[16px] shadow-sm p-[20px] mb-[24px]">
+      <div className="flex items-center justify-between mb-4">
+        <button onClick={prevMonth} className="p-2 rounded-full hover:bg-slate-100 transition-colors">
+          <ArrowLeft className="w-4 h-4 text-slate-600" />
+        </button>
+        <h2 className="text-[16px] font-bold text-slate-900">
+          {monthNames[month]} {year}
+        </h2>
+        <button onClick={nextMonth} className="p-2 rounded-full hover:bg-slate-100 transition-colors">
+          <ArrowRight className="w-4 h-4 text-slate-600" />
+        </button>
+      </div>
+
+      <div className="grid grid-cols-7 gap-2 text-center mb-2">
+        {dayNames.map(day => (
+          <div key={day} className="text-[11px] font-bold text-slate-400 uppercase tracking-wider py-1">
+            {day}
+          </div>
+        ))}
+      </div>
+      
+      <div className="grid grid-cols-7 gap-1 sm:gap-2">
+        {days.map((date, i) => {
+          if (!date) return <div key={`empty-${i}`} className="h-[64px] rounded-[10px]"></div>;
+
+          const dayEvents = getEventsForDate(date);
+          const isSelected = selectedDate && date.getTime() === selectedDate.getTime();
+          const isToday = todayStr === date.toDateString();
+          const hasEvents = dayEvents.length > 0;
+
+          return (
+            <button
+              key={i}
+              onClick={() => handleDateClick(date)}
+              className={`relative h-[64px] rounded-[10px] p-1.5 sm:p-2 flex flex-col items-start transition-all border border-transparent ${
+                isSelected ? 'bg-[#F3F0FF] border-[#7C3AED]/20' : 'hover:bg-slate-50'
+              }`}
+            >
+              <div
+                className={`text-[13px] font-bold w-6 h-6 flex items-center justify-center rounded-full mt-[-2px] ml-[-2px] ${
+                  isToday ? 'bg-[#7C3AED] text-white' : 'text-slate-700'
+                }`}
+              >
+                {date.getDate()}
               </div>
-              {i < 2 && <div className="h-px w-full bg-slate-50 mt-4" />}
+
+              {hasEvents && (
+                <div className="flex gap-1 mt-auto ml-0.5 pb-0.5">
+                  {dayEvents.slice(0, 3).map((ev, idx) => (
+                    <div
+                      key={idx}
+                      className="w-1.5 h-1.5 rounded-full"
+                      style={{ backgroundColor: ev.color }}
+                    />
+                  ))}
+                </div>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      <AnimatePresence>
+        {selectedDate && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            className="overflow-hidden mt-4 bg-slate-50 rounded-[12px] border border-slate-100"
+          >
+            <div className="p-4">
+              <h3 className="text-[13px] font-black text-slate-500 mb-3 border-b border-slate-200 pb-2">
+                Events for {selectedDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+              </h3>
+              
+              {getEventsForDate(selectedDate).length === 0 ? (
+                <p className="text-sm text-slate-400 font-medium text-center py-4">No events on this day</p>
+              ) : (
+                <div className="space-y-3">
+                  {getEventsForDate(selectedDate).map((ev, idx) => (
+                    <div key={idx} className="flex flex-col sm:flex-row sm:items-center justify-between bg-white p-3 rounded-xl border border-slate-100 shadow-sm gap-3">
+                      <div className="flex flex-col gap-1.5">
+                        <span 
+                          className="text-[10px] font-black uppercase tracking-wider w-fit px-2 py-0.5 rounded-md" 
+                          style={{ color: ev.color, backgroundColor: `${ev.color}15` }}
+                        >
+                          {ev.category || 'Event'}
+                        </span>
+                        <p className="text-[14px] font-bold text-slate-900">{ev.title}</p>
+                        <p className="text-[12px] font-semibold text-slate-500">{ev.time}</p>
+                      </div>
+                      <button className="text-[11px] font-bold text-[#7C3AED] hover:underline flex items-center gap-1 sm:mt-0 mt-1 whitespace-nowrap">
+                        Visit Page <ArrowRight className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
+
+/* ─────────────────────────────────────────────────────────────────
+   COMPONENTS: NEW PAGES (COLLEGE & EVENT)
+   ───────────────────────────────────────────────────────────────── */
+
+const CollegeEventsPage = ({ onClose, data }) => {
+  const navigate = useNavigate();
+  const events = bennettEvents;
+
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-white rounded-[2rem] overflow-hidden shadow-inner min-h-full relative pb-10">
+      <div className="relative">
+        <button onClick={onClose} className="absolute top-4 left-4 z-10 bg-black/40 text-white p-2 rounded-full hover:bg-black/60 transition-colors backdrop-blur-sm">
+          <ArrowLeft className="w-5 h-5" />
+        </button>
+        <img src={data?.cover || "https://images.unsplash.com/photo-1562774053-701939374585?w=1200&auto=format&fit=crop"} className="w-full h-[180px] object-cover" alt={data?.name || "College"} />
+        <div className="absolute top-4 right-4 bg-green-500 text-white rounded-full p-1 border-2 border-white shadow-sm"><Check className="w-4 h-4" /></div>
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+        <h1 className="absolute bottom-4 left-6 text-white font-black text-2xl drop-shadow-md tracking-tight uppercase">{data?.name || "Bennett University"}</h1>
+      </div>
+      <div className="px-6 py-5 flex items-center justify-between border-b border-slate-100">
+        <div>
+           <p className="text-slate-500 font-bold text-sm">Location, IN</p>
+           <p className="text-slate-400 text-xs mt-1 font-medium">12 Events · {data?.followers || "4,200"} Followers · 34 Clubs</p>
+        </div>
+      </div>
+
+      <InteractiveCalendar />
+
+      <div className="px-6 py-6">
+        <div className="flex gap-2 overflow-x-auto no-scrollbar pb-2 mb-6">
+          {['All', 'Hackathons', 'Cultural', 'Workshops', 'Competitions', 'Annual Fests'].map((tab, i) => (
+             <button key={i} className={`px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-colors ${i === 0 ? 'bg-[#7C3AED] text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>
+                {tab}
+             </button>
           ))}
         </div>
-      </CardContainer>
-    </div>
+        <div className="grid grid-cols-2 gap-4">
+           {events.map((ev, i) => (
+              <div key={i} className="flex flex-col sm:flex-row gap-4 p-4 bg-slate-50/50 border border-slate-100 rounded-2xl hover:shadow-lg hover:border-purple-100 transition-all cursor-pointer group" onClick={() => navigate(`/event/${ev.eventId}`)}>
+                 <img src={ev.img} className="w-full sm:w-[120px] h-[120px] object-cover rounded-xl flex-shrink-0 group-hover:scale-[1.02] transition-transform" alt={ev.name} />
+                 <div className="flex flex-col flex-1 py-1">
+                    <span className="text-[10px] font-black text-[#7C3AED] uppercase tracking-wider bg-purple-50 w-fit px-2 py-1 rounded-md mb-2">{ev.category}</span>
+                    <h3 className="font-bold text-slate-900 text-[15px] leading-tight group-hover:text-[#7C3AED] transition-colors">{ev.name}</h3>
+                    <p className="text-xs text-slate-500 mt-1.5 font-medium">{ev.club} · {ev.date}</p>
+                    <div className="mt-auto pt-3 flex items-center justify-between">
+                       <span className="text-xs font-bold text-slate-900 bg-white px-2 py-1 rounded-md border border-slate-200">{ev.feeValue || ev.fee}</span>
+                       <button className="text-[11px] font-bold text-[#7C3AED] hover:underline flex items-center gap-1">Visit Page <ArrowRight className="w-3 h-3" /></button>
+                    </div>
+                 </div>
+              </div>
+           ))}
+        </div>
+      </div>
+    </motion.div>
+  );
+};
+
+const EventDetailsPage = ({ eventId }) => {
+  const navigate = useNavigate();
+  const [regState, setRegState] = useState('idle'); // idle, confirming, confirmed
+  const [timeLeft, setTimeLeft] = useState(3 * 24 * 60 * 60 + 12 * 60 * 60);
+  const [isFollowing, setIsFollowing] = useState(false);
+  const [showUnfollowConfirm, setShowUnfollowConfirm] = useState(false);
+
+  useEffect(() => {
+    const timer = setInterval(() => setTimeLeft(prev => prev > 0 ? prev - 1 : 0), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const d = Math.floor(timeLeft / (24 * 60 * 60));
+  const h = Math.floor((timeLeft % (24 * 60 * 60)) / (60 * 60));
+  const m = Math.floor((timeLeft % (60 * 60)) / 60);
+  const s = timeLeft % 60;
+
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-white rounded-[2rem] overflow-hidden shadow-inner min-h-full pb-20 relative">
+      {/* Hero Section */}
+      <div className="relative h-[320px]">
+        <button onClick={() => navigate(-1)} className="absolute top-6 left-6 z-10 bg-black/40 text-white p-2.5 rounded-full hover:bg-black/60 transition-colors backdrop-blur-sm cursor-pointer">
+          <ArrowLeft className="w-6 h-6" />
+        </button>
+        <img src="https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=1200&auto=format&fit=crop" className="w-full h-full object-cover" alt="Event Banner" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+        <div className="absolute bottom-8 left-8 right-8">
+           <span className="text-xs font-black text-white uppercase tracking-wider bg-[#7C3AED] px-3 py-1.5 rounded-lg mb-3 inline-block shadow-md">Hackathon</span>
+           <h1 className="text-white font-black text-3xl md:text-4xl drop-shadow-md tracking-tight mb-2">Bennett Hackathon 3.0</h1>
+           <p className="text-white/80 font-medium text-sm flex items-center gap-2">
+             <span className="text-white font-bold">Tech Club</span> · Bennett University
+           </p>
+        </div>
+      </div>
+
+      <div className="p-8 flex flex-col lg:flex-row gap-8">
+        {/* Left Column */}
+        <div className="flex-1 lg:w-[65%] space-y-10">
+           <section>
+              <h2 className="text-lg font-black text-slate-900 mb-3 tracking-wide">ABOUT THIS EVENT</h2>
+              <p className="text-slate-600 text-[14px] leading-relaxed font-medium">
+                Bennett Hackathon 3.0 is the flagship annual hackathon organized by the Tech Club of Bennett University. 
+                Open to all students across India, this 24-hour coding marathon brings together the brightest minds to 
+                build innovative solutions for real-world problems. With mentors from top tech companies, exciting prizes, 
+                and networking opportunities, this is the event you don't want to miss.
+              </p>
+           </section>
+
+           <section>
+              <h2 className="text-lg font-black text-slate-900 mb-4 tracking-wide">WHAT TO EXPECT</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                 {[
+                   { icon: '💻', text: '24-hour coding marathon' },
+                   { icon: '🏆', text: 'Prize pool of ₹25,000' },
+                   { icon: '👨‍💼', text: 'Mentors from top tech companies' },
+                   { icon: '🤝', text: 'Networking with 500+ students' }
+                 ].map((item, i) => (
+                    <div key={i} className="flex items-center gap-3 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                       <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center text-lg shadow-sm">{item.icon}</div>
+                       <span className="text-sm font-bold text-slate-700">{item.text}</span>
+                    </div>
+                 ))}
+              </div>
+           </section>
+
+           <section>
+              <h2 className="text-lg font-black text-slate-900 mb-6 tracking-wide">SCHEDULE</h2>
+              <div className="space-y-6 relative before:absolute before:inset-y-0 before:left-2 before:w-0.5 before:bg-slate-100">
+                 {[
+                   { time: '9:00 AM', event: 'Registration & Check-in' },
+                   { time: '10:00 AM', event: 'Opening Ceremony & Problem Statements' },
+                   { time: '11:00 AM', event: 'Hacking Begins' },
+                   { time: '11:00 PM', event: 'Mid-point Review' },
+                   { time: '10:00 AM (next day)', event: 'Submission Deadline' },
+                   { time: '11:00 AM', event: 'Final Presentations' },
+                   { time: '2:00 PM', event: 'Results & Prize Distribution' }
+                 ].map((item, i) => (
+                    <div key={i} className="flex items-start gap-5 relative">
+                       <div className="w-4 h-4 bg-white border-4 border-[#7C3AED] rounded-full mt-0.5 relative z-10" />
+                       <div className="flex flex-col">
+                          <span className="text-xs font-bold text-[#7C3AED] leading-none uppercase">{item.time}</span>
+                          <span className="text-sm font-bold text-slate-800 mt-1">{item.event}</span>
+                       </div>
+                    </div>
+                 ))}
+              </div>
+           </section>
+
+           <section>
+              <h2 className="text-lg font-black text-slate-900 mb-4 tracking-wide">ORGANIZER</h2>
+              <div className="flex flex-col sm:flex-row items-center sm:items-start justify-between bg-slate-50 p-5 rounded-2xl border border-slate-100 gap-4">
+                 <div className="flex items-center gap-4">
+                    <img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=100&h=100&fit=crop&crop=face" className="w-14 h-14 rounded-full object-cover shadow-md" alt="Arjun Mehta" />
+                    <div>
+                       <h3 className="font-bold text-slate-900">Arjun Mehta</h3>
+                       <p className="text-xs text-slate-500 font-medium">Tech Club · Bennett University</p>
+                       <p className="text-sm text-slate-700 mt-1 font-medium">Building things at Tech Club. Open Source enthusiast.</p>
+                    </div>
+                 </div>
+                 <div className="relative">
+                   <button 
+                     onClick={() => isFollowing ? setShowUnfollowConfirm(true) : setIsFollowing(true)}
+                     className={`px-5 py-2 text-sm font-bold shadow-sm transition-all duration-200 whitespace-nowrap flex items-center gap-1 ${
+                       isFollowing 
+                         ? 'bg-[#10B981] text-white border border-[#10B981] hover:bg-[#059669] rounded-full' 
+                         : 'bg-white border border-slate-200 text-slate-900 hover:bg-slate-50 rounded-xl'
+                     }`}
+                   >
+                     {isFollowing ? <><Check className="w-4 h-4" /> Following</> : 'Follow Organizer'}
+                   </button>
+                   {showUnfollowConfirm && (
+                     <div className="absolute top-full mt-2 right-0 bg-slate-900 text-white p-3 rounded-lg shadow-xl z-20 flex items-center gap-3 animate-in fade-in slide-in-from-top-2">
+                       <span className="text-sm font-medium whitespace-nowrap">Unfollow?</span>
+                       <button onClick={() => { setIsFollowing(false); setShowUnfollowConfirm(false); }} className="text-xs font-bold text-red-400 hover:text-red-300">Yes</button>
+                       <button onClick={() => setShowUnfollowConfirm(false)} className="text-xs font-bold text-slate-300 hover:text-white">Cancel</button>
+                     </div>
+                   )}
+                 </div>
+              </div>
+           </section>
+        </div>
+
+        {/* Right Column (Sticky) */}
+        <div className="lg:w-[35%]">
+           <div className="sticky top-8 space-y-6">
+              {/* Registration Card */}
+              <div className="bg-white rounded-2xl border border-slate-100 p-6 shadow-[0_8px_30px_rgb(0,0,0,0.06)] relative overflow-hidden">
+                 <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-[#7C3AED] to-pink-500" />
+                 <h3 className="font-black text-slate-900 text-xl mb-5">Registration details</h3>
+                 <div className="space-y-4 mb-6">
+                    {[
+                      { icon: <Calendar className="w-4 h-4" />, label: 'Date', val: 'Apr 20, 2026' },
+                      { icon: <Clock className="w-4 h-4" />, label: 'Time', val: '10:00 AM' },
+                      { icon: <MapPin className="w-4 h-4" />, label: 'Venue', val: 'Bennett University, UP' },
+                      { icon: <Users className="w-4 h-4" />, label: 'Seats', val: <div className="w-full flex items-center justify-end gap-2"><div className="w-20 h-1.5 bg-slate-100 rounded-full overflow-hidden"><div className="h-full bg-green-500 w-[68%]" /></div><span className="text-[#10B981] font-bold">340/500</span></div> },
+                      { icon: <Tag className="w-4 h-4 text-[#7C3AED]" />, label: 'Fee', val: '₹199' }
+                    ].map((row, i) => (
+                       <div key={i} className="flex items-center justify-between">
+                          <div className="flex items-center gap-2 text-slate-500 text-sm font-medium">
+                             {row.icon} <span>{row.label}:</span>
+                          </div>
+                          <div className="text-sm font-bold text-slate-800 text-right">{row.val}</div>
+                       </div>
+                    ))}
+                 </div>
+
+                 {regState === 'idle' && (
+                    <button onClick={() => setRegState('confirming')} className="w-full py-3.5 bg-gradient-to-r from-[#7C3AED] to-purple-500 hover:to-purple-600 text-white rounded-xl font-black text-[15px] shadow-lg shadow-purple-500/30 hover:scale-[1.02] transition-all">
+                       Register Now →
+                    </button>
+                 )}
+
+                 {regState === 'confirming' && (
+                    <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="bg-slate-50 p-4 rounded-xl border border-purple-100">
+                       <p className="text-xs font-bold text-purple-700 uppercase tracking-wider mb-2 text-center">Confirm Details</p>
+                       <input type="text" readOnly value="John Doe" className="w-full bg-white border border-slate-200 text-sm font-bold p-2.5 rounded-lg mb-2 text-slate-600 outline-none" />
+                       <input type="text" readOnly value="Naami College" className="w-full bg-white border border-slate-200 text-sm font-bold p-2.5 rounded-lg mb-2 text-slate-600 outline-none" />
+                       <input type="text" readOnly value="john.doe@college.edu" className="w-full bg-white border border-slate-200 text-sm font-bold p-2.5 rounded-lg mb-4 text-slate-600 outline-none" />
+                       
+                       <div className="flex gap-2">
+                          <button onClick={() => setRegState('idle')} className="flex-1 py-2.5 bg-white border border-slate-200 text-slate-600 font-bold rounded-lg hover:bg-slate-100 transition-colors">Cancel</button>
+                          <button onClick={() => setRegState('confirmed')} className="flex-[2] py-2.5 bg-[#7C3AED] text-white font-bold rounded-lg hover:bg-purple-700 transition-colors shadow-md">Confirm →</button>
+                       </div>
+                    </motion.div>
+                 )}
+
+                 {regState === 'confirmed' && (
+                    <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-col items-center p-4 bg-green-50 border border-green-200 rounded-xl text-center">
+                       <div className="w-12 h-12 bg-green-500 rounded-full flex items-center justify-center text-white mb-3 shadow-md">
+                          <Check className="w-6 h-6" />
+                       </div>
+                       <h4 className="font-black text-green-800 text-lg mb-1">Registration Successful!</h4>
+                       <p className="text-xs text-green-700 font-medium mb-4">Your e-pass has been sent to your email.</p>
+                       <img src={`https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=NAAMI-EVENT-${eventId}-123`} alt="QR Code" className="w-24 h-24 mix-blend-multiply mb-4" />
+                       <button className="w-full py-2.5 bg-green-600 text-white font-bold rounded-lg hover:bg-green-700 shadow-sm transition-colors cursor-pointer">View Pass</button>
+                    </motion.div>
+                 )}
+
+                 <div className="mt-5 text-center">
+                    <p className="text-xs font-bold text-red-500 mb-3 flex items-center justify-center gap-1.5 bg-red-50 py-1.5 rounded-lg border border-red-100">
+                       <Clock className="w-3.5 h-3.5" /> Closes in {d}d {h}h {m}m {s}s
+                    </p>
+                    <button className="text-slate-500 text-xs font-bold hover:text-[#7C3AED] transition-colors inline-flex items-center gap-1.5">
+                       <Bookmark className="w-3.5 h-3.5" /> Save Event
+                    </button>
+                 </div>
+              </div>
+
+              {/* Share Box */}
+              <div className="bg-slate-50 rounded-xl border border-slate-100 p-4">
+                 <h4 className="font-bold text-slate-800 text-sm mb-3">Share this event</h4>
+                 <div className="flex gap-2">
+                    <button className="flex-1 flex items-center justify-center gap-2 bg-white border border-slate-200 text-slate-600 text-xs font-bold py-2 rounded-lg hover:bg-slate-100 transition-colors shadow-sm" onClick={() => navigator.clipboard.writeText(window.location.href)}>
+                       <Copy className="w-3.5 h-3.5" /> Copy Link
+                    </button>
+                    <button className="flex-1 flex items-center justify-center gap-2 bg-[#1DA1F2]/10 text-[#1DA1F2] border border-[#1DA1F2]/20 text-xs font-bold py-2 rounded-lg hover:bg-[#1DA1F2]/20 transition-colors shadow-sm">
+                       <Share2 className="w-3.5 h-3.5" /> Share
+                    </button>
+                 </div>
+              </div>
+           </div>
+        </div>
+      </div>
+    </motion.div>
   );
 };
 
@@ -2029,17 +3756,31 @@ const RightPanel = () => {
 
 export const DashboardV2 = () => {
   const [activeTab, setActiveTab] = useState('feed');
+  const [collegePageData, setCollegePageData] = useState(null);
+  const { eventId } = useParams();
+  const location = useLocation();
+
+  useEffect(() => {
+    setCollegePageData(null);
+  }, [location.pathname, activeTab]);
 
   const renderPage = () => {
+    if (collegePageData) return <CollegeEventsPage data={collegePageData} onClose={() => setCollegePageData(null)} />;
+    if (eventId) return <EventDetailsPage eventId={eventId} />;
+
     switch(activeTab) {
       case 'feed': return <FeedPage />;
-      case 'explore': return <ExplorePage />;
+      case 'explore': return <ExplorePage setCollegePageData={setCollegePageData} />;
       case 'reels': return <ReelsPage />;
       case 'categories': return <CategoriesPage />;
       case 'my-events': return <MyEventsPage />;
+      case 'notifications': return <NotificationsPage />;
+      case 'profile': return <ProfilePage />;
       default: return <FeedPage />;
     }
   };
+
+  const isFullOverlay = !!eventId || !!collegePageData;
 
   return (
     <div className="min-h-screen bg-white text-slate-900 font-sans selection:bg-primary/20 selection:text-primary relative overflow-hidden">
@@ -2073,7 +3814,7 @@ export const DashboardV2 = () => {
         <div className="flex-1 h-full overflow-y-auto no-scrollbar rounded-[2rem] bg-slate-50/50 border border-slate-100/50 shadow-inner">
           <AnimatePresence mode="wait">
             <motion.div
-              key={activeTab}
+              key={eventId || (collegePageData ? collegePageData.id : null) || activeTab}
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -15 }}
@@ -2086,9 +3827,9 @@ export const DashboardV2 = () => {
         </div>
 
         {/* Right Panel */}
-        {activeTab !== 'reels' && (
+        {!isFullOverlay && activeTab !== 'reels' && activeTab !== 'profile' && (
           <div className="hidden xl:block w-[340px] flex-shrink-0 h-full overflow-y-auto no-scrollbar">
-             <RightPanel />
+             <RightPanel setCollegePageData={setCollegePageData} setActiveTab={setActiveTab} />
           </div>
         )}
       </main>
@@ -2097,3 +3838,11 @@ export const DashboardV2 = () => {
 };
 
 export default DashboardV2;
+
+
+
+
+
+
+
+
