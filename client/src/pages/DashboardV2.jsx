@@ -1165,6 +1165,12 @@ const ExplorePage = ({ setCollegePageData }) => {
   useEffect(() => {
     const cat = queryParams.get('category');
     if (cat) setActiveCategory(cat);
+    
+    // Scroll to top of the scroll area when category changes
+    const scrollArea = document.getElementById('main-scroll-area');
+    if (scrollArea) {
+      scrollArea.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   }, [location.search]);
 
   const [isExpanded, setIsExpanded] = useState(false);
@@ -1781,7 +1787,8 @@ const ReelsPage = () => {
    COMPONENTS: CATEGORIES PAGE
    ──────────────────────────────────────────────────────── */
 
-const CategoriesPage = () => {
+const CategoriesPage = ({ setActiveTab }) => {
+  const navigate = useNavigate();
   const QUICK_CHIPS = [
     { label: "Closing Soon", active: true },
     { label: "Free Entry", active: false },
@@ -1821,9 +1828,6 @@ const CategoriesPage = () => {
       <div>
         <div className="flex items-center justify-between mb-[16px]">
           <h2 className="font-bold text-[18px] text-[#0F0F1A]">Browse by Interest</h2>
-          <button className="text-[#7C3AED] text-[12px] font-bold uppercase tracking-[0.05em] hover:underline">
-            View All
-          </button>
         </div>
 
         <div className="flex flex-wrap gap-[12px]">
@@ -1834,7 +1838,10 @@ const CategoriesPage = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "0px 0px -50px 0px" }}
               transition={{ duration: 0.4, delay: index * 0.08, ease: "easeOut" }}
-              onClick={() => window.location.href = `/explore?category=${encodeURIComponent(card.name)}`}
+              onClick={() => {
+                navigate(`/feed?tab=explore&category=${encodeURIComponent(card.name)}`);
+                setActiveTab('explore');
+              }}
               className="relative rounded-[16px] overflow-hidden cursor-pointer group shadow-sm bg-slate-100"
               style={{ width: card.width, height: card.height }}
             >
@@ -1876,50 +1883,9 @@ const MyEventsPage = () => {
   const [activeTab, setActiveTab] = useState('Registered');
   const [passModalOpen, setPassModalOpen] = useState(false);
   const [selectedEventPass, setSelectedEventPass] = useState(null);
-  const [calendarTooltip, setCalendarTooltip] = useState(null);
+  const navigate = useNavigate();
 
   const tabs = ['Registered', 'Saved', 'Past'];
-
-  // Mock events with category data
-  const EVENTS_DATA = [
-    { 
-      id: 1,
-      image: "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=200&auto=format&fit=crop",
-      title: "Global AI Hackathon 2026",
-      organizer: "AI Society",
-      college: "IIT Bombay",
-      daysLeft: 2,
-      category: "Hackathon",
-      date: "Apr 18, 2026",
-      time: "10:00 AM",
-      endTime: "10:00 PM",
-      venue: "IIT Bombay, Mumbai",
-      duration: "36 Hours",
-      passId: "NAAMI-2026-001"
-    },
-    { 
-      id: 2,
-      image: "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=200&auto=format&fit=crop",
-      title: "Spring Symphony Music Night",
-      organizer: "Cultural Club",
-      college: "Bennett University",
-      daysLeft: 5,
-      category: "Cultural",
-      date: "Apr 21, 2026",
-      time: "7:00 PM",
-      endTime: "10:00 PM",
-      venue: "Open Air Auditorium",
-      passId: "NAAMI-2026-002"
-    }
-  ];
-
-  // Calendar events mapping
-  const CALENDAR_EVENTS = {
-    18: { name: "Global AI Hackathon 2026", category: "Hackathon", color: "#7C3AED" },
-    20: { name: "Bennett Hackathon 3.0", category: "Hackathon", color: "#7C3AED" },
-    21: { name: "Spring Symphony Music Night", category: "Cultural", color: "#EC4899" },
-    25: { name: "Spring Fest 2026", category: "Cultural", color: "#EC4899" }
-  };
 
   const getCategoryColor = (category) => {
     const colors = {
@@ -1936,6 +1902,66 @@ const MyEventsPage = () => {
     setSelectedEventPass(event);
     setPassModalOpen(true);
   };
+
+  const APPROVED_EVENTS = [
+    { 
+      id: "a1",
+      image: "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=200&auto=format&fit=crop",
+      title: "Global AI Hackathon 2026",
+      organizer: "Tech Club",
+      college: "IIT Bombay",
+      daysLeft: 3,
+      category: "Hackathon",
+      date: "Apr 18",
+      passId: "NAAMI-2026-001"
+    },
+    { 
+      id: "a2",
+      image: "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=200&auto=format&fit=crop",
+      title: "Bennett Hackathon 3.0",
+      organizer: "Tech Club",
+      college: "Bennett University",
+      daysLeft: 5,
+      category: "Hackathon",
+      date: "Apr 20",
+      passId: "NAAMI-2026-002"
+    }
+  ];
+
+  const PENDING_EVENTS = [
+    { 
+      id: "p1",
+      image: "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=200&auto=format&fit=crop",
+      title: "Mood Indigo 2026",
+      organizer: "Cultural Society",
+      college: "IIT Bombay",
+      category: "Cultural",
+      date: "Apr 25"
+    },
+    { 
+      id: "p2",
+      image: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=200&auto=format&fit=crop",
+      title: "Eureka! Startup Summit",
+      organizer: "E-Cell IITB",
+      college: "IIT Bombay",
+      category: "Competition",
+      date: "May 12"
+    }
+  ];
+
+  const SAVED_EVENTS = [
+    { id: 's1', title: "TechKriti '26", college: "IIT Kanpur", date: "Apr 20", category: "Hackathon", fee: "₹75,000", club: "Science Club", isUrgent: false },
+    { id: 's2', title: "UI/UX Bootcamp", college: "BITS Pilani", date: "Apr 5", category: "Workshop", fee: "Free", club: "DesignSoc", isUrgent: true },
+    { id: 's3', title: "Smart India Hackathon", college: "Govt. of India", date: "Apr 18", category: "Hackathon", fee: "₹1,00,000", club: "Tech", isUrgent: false },
+    { id: 's4', title: "Spring Fest 2026", college: "Bennett University", date: "Apr 25", category: "Cultural", fee: "Free", club: "Culture", isUrgent: false }
+  ];
+
+  const PAST_EVENTS = [
+    { id: 'pa1', title: "Mood Indigo 2025", college: "IIT Bombay", date: "Dec 2025", category: "Cultural", club: "Cultural Society", points: 150 },
+    { id: 'pa2', title: "HackIITB 2025", college: "IIT Bombay", date: "Nov 2025", category: "Hackathon", club: "Tech Club", points: 150 },
+    { id: 'pa3', title: "UI/UX Summit 2025", college: "BITS Pilani", date: "Sep 2025", category: "Workshop", club: "DesignSoc", points: 150 },
+    { id: 'pa4', title: "E-Summit 2025", college: "IIT Bombay", date: "Aug 2025", category: "Entrepreneurship", club: "E-Cell", points: 150 }
+  ];
 
   return (
     <div className="w-full pb-[40px]">
@@ -1959,111 +1985,147 @@ const MyEventsPage = () => {
           </div>
         </div>
 
-        {/* Event Cards */}
-        <div className="space-y-4">
-          {EVENTS_DATA.map((event) => {
-            const categoryColor = getCategoryColor(event.category);
-            const isUrgent = event.daysLeft <= 3;
-            
-            return (
-              <motion.div
-                key={event.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="bg-white rounded-[16px] border border-slate-100 p-5 flex items-center gap-6 hover:shadow-md hover:border-slate-200 transition-all"
-              >
-                {/* Event Image */}
-                <div className="w-24 h-24 rounded-2xl overflow-hidden flex-shrink-0 border border-slate-100 shadow-sm">
-                  <img src={event.image} className="w-full h-full object-cover" alt={event.title} />
-                </div>
+        {/* Tab Content */}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="w-full"
+          >
+            {activeTab === 'Registered' && (
+              <div className="space-y-4">
+                {/* Approved Events */}
+                {APPROVED_EVENTS.map(event => {
+                  const categoryColor = getCategoryColor(event.category);
+                  const isUrgent = event.daysLeft <= 3;
+                  return (
+                    <div key={event.id} className="bg-white rounded-[16px] border border-slate-100 p-5 flex items-center gap-6 hover:shadow-md hover:border-slate-200 transition-all">
+                      <div className="w-24 h-24 rounded-2xl overflow-hidden flex-shrink-0 border border-slate-100 shadow-sm">
+                        <img src={event.image} className="w-full h-full object-cover" alt={event.title} />
+                      </div>
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-2">
+                          <span className="px-[10px] py-[3px] rounded-full text-white font-bold text-[11px]" style={{ backgroundColor: categoryColor.bg }}>{event.category}</span>
+                          <span className="px-2 py-0.5 rounded-md bg-[#E8DFF5] text-[#7C3AED] text-[9px] font-black uppercase tracking-widest">Confirmed</span>
+                          <span className="text-[10px] text-slate-400 font-bold uppercase tracking-tight">Starts in {event.daysLeft}d</span>
+                        </div>
+                        <h3 className="text-xl font-bold text-slate-900 tracking-tight">{event.title}</h3>
+                        {isUrgent && <p className="text-[12px] font-bold text-[#F97316] mt-1">⚡ Starting soon</p>}
+                        <p className="text-[13px] text-slate-500 font-bold mt-1">{event.organizer} · {event.college} · {event.date}</p>
+                      </div>
+                      <button onClick={() => handleViewPass(event)} className="px-8 py-4 rounded-xl flex items-center shadow-lg shadow-gray-100 bg-[#7C3AED] text-white hover:bg-[#6D28D9] transition-all font-black text-[11px] uppercase tracking-widest">
+                        View Pass
+                      </button>
+                    </div>
+                  );
+                })}
 
-                {/* Event Info */}
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-2">
-                    {/* Category Chip */}
-                    <span className="px-[10px] py-[3px] rounded-full text-white font-bold text-[11px]" style={{ backgroundColor: categoryColor.bg }}>
-                      {event.category}
-                    </span>
-                    {/* Status Badge */}
-                    <span className="px-2 py-0.5 rounded-md bg-[#E8DFF5] text-[#7C3AED] text-[9px] font-black uppercase tracking-widest">Confirmed</span>
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-tight">Starts in {event.daysLeft}d</span>
+                <div className="my-[16px] border-t border-[#E5E7EB]" />
+                <p className="text-[11px] font-bold uppercase text-slate-400 tracking-[0.08em] mb-4">⏳ Awaiting Approval</p>
+
+                {/* Pending Events */}
+                {PENDING_EVENTS.map(event => {
+                  const categoryColor = getCategoryColor(event.category);
+                  return (
+                    <div key={event.id} className="bg-white rounded-[16px] border border-slate-100 border-l-[4px] border-l-[#F59E0B] p-5 flex items-center gap-6 hover:shadow-md hover:border-slate-200 transition-all">
+                      <div className="w-24 h-24 rounded-2xl overflow-hidden flex-shrink-0 border border-slate-100 shadow-sm opacity-80">
+                        <img src={event.image} className="w-full h-full object-cover grayscale-[20%]" alt={event.title} />
+                      </div>
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-2">
+                          <span className="px-[10px] py-[3px] rounded-full text-white font-bold text-[11px]" style={{ backgroundColor: categoryColor.bg }}>{event.category}</span>
+                          <span className="px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#D97706] text-[9px] font-black uppercase tracking-widest">⏳ Pending</span>
+                        </div>
+                        <h3 className="text-xl font-bold text-slate-900 tracking-tight text-slate-700">{event.title}</h3>
+                        <p className="text-[13px] text-slate-500 font-bold mt-1">{event.organizer} · {event.college} · {event.date}</p>
+                      </div>
+                      <p className="text-[13px] text-[#9CA3AF] italic text-right cursor-default">Awaiting confirmation</p>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {activeTab === 'Saved' && (
+              <div className="space-y-4">
+                <p className="text-[13px] text-slate-400 mb-4">{SAVED_EVENTS.length} saved events</p>
+                {SAVED_EVENTS.map(event => {
+                  const categoryColor = getCategoryColor(event.category);
+                  return (
+                    <div key={event.id} className="bg-white rounded-[16px] border border-slate-100 p-4 flex items-center justify-between hover:-translate-y-[2px] hover:shadow-md hover:border-slate-200 transition-all cursor-default">
+                      <div className="flex flex-col gap-1">
+                        <div className="flex items-center gap-2">
+                          <div className="w-2.5 h-2.5 rounded-full shadow-sm" style={{ backgroundColor: categoryColor.bg }} />
+                          <h3 className="text-[15px] font-bold text-slate-900 leading-tight">{event.title}</h3>
+                        </div>
+                        <p className="text-[12px] text-slate-500 pl-4">{event.college} · {event.club}</p>
+                        {event.isUrgent && <p className="text-[12px] text-[#EF4444] font-bold pl-4 mt-1">🔴 Registration closes in &lt; 7 days</p>}
+                      </div>
+                      <div className="flex flex-col items-end gap-2">
+                        <div className="flex items-center gap-3">
+                          <span className="text-[12px] font-bold text-slate-600 bg-slate-50 px-2 py-1 rounded-md border border-slate-100">📅 {event.date}</span>
+                          <span className="px-[10px] py-[3px] rounded-full text-white font-bold text-[10px]" style={{ backgroundColor: categoryColor.bg }}>{event.category}</span>
+                          <div className="w-8 h-8 rounded-full bg-[#F5F3FF] flex items-center justify-center cursor-pointer">
+                            <Bookmark className="w-4 h-4 text-[#7C3AED] fill-current" />
+                          </div>
+                        </div>
+                        <button onClick={() => navigate('/event/' + event.id)} className="text-[12px] font-bold text-[#7C3AED] hover:underline cursor-pointer">
+                          Visit Page →
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+                {SAVED_EVENTS.length === 0 && (
+                  <div className="flex flex-col items-center justify-center py-20 text-center">
+                    <Bookmark className="w-12 h-12 text-slate-200 mb-4" />
+                    <p className="text-slate-400 font-bold">You haven't saved any events yet</p>
+                    <button onClick={() => navigate('/feed?tab=explore')} className="mt-4 px-6 py-2 bg-[#7C3AED] text-white rounded-full text-[12px] font-bold hover:bg-[#6D28D9] transition-colors">
+                      Browse Events →
+                    </button>
                   </div>
+                )}
+              </div>
+            )}
 
-                  {/* Event Title */}
-                  <h3 className="text-xl font-bold text-slate-900 tracking-tight">{event.title}</h3>
-
-                  {/* Urgency Text */}
-                  {isUrgent && (
-                    <p className="text-[12px] font-bold text-[#F97316] mt-1">⚡ Starting soon</p>
-                  )}
-
-                  {/* Organizer Info */}
-                  <p className="text-[13px] text-slate-500 font-bold mt-1">{event.organizer} · {event.college}</p>
-                </div>
-
-                {/* View Pass Button */}
-                <button
-                  onClick={() => handleViewPass(event)}
-                  className="px-8 py-4 rounded-xl flex items-center gap-2 shadow-lg shadow-gray-100 bg-[#7C3AED] text-white hover:bg-[#6D28D9] transition-all font-black text-[11px] uppercase tracking-widest"
-                >
-                  View Pass
-                </button>
-              </motion.div>
-            );
-          })}
-        </div>
-
-        {/* Calendar Section */}
-        <div className="bg-white rounded-[16px] border border-slate-100 p-8">
-          <div className="flex items-center justify-between mb-8">
-            <h3 className="text-sm font-black uppercase tracking-[0.2em] text-slate-900 flex items-center gap-3">
-              <Calendar className="w-5 h-5 text-[#7C3AED]" /> ACADEMIC TIMELINE
-            </h3>
-            <button className="text-[10px] font-black uppercase text-[#7C3AED] tracking-widest hover:underline decoration-2 underline-offset-4">Full Schedule</button>
-          </div>
-
-          {/* Calendar Grid */}
-          <div className="grid grid-cols-7 gap-3 relative">
-            {Array.from({length: 31}).map((_, i) => {
-              const dateNum = i + 1;
-              const hasEvent = CALENDAR_EVENTS[dateNum];
-              const isToday = [18, 20, 22].includes(dateNum);
-
-              return (
-                <div key={i} className="relative">
-                  <button
-                    onClick={() => hasEvent && setCalendarTooltip(hasEvent ? dateNum : null)}
-                    className={`aspect-square rounded-xl flex items-center justify-center text-[10px] font-black border transition-all w-full
-                      ${isToday 
-                        ? 'bg-[#7C3AED] text-white border-[#7C3AED] shadow-lg shadow-[#7C3AED]/20 scale-110' 
-                        : 'bg-white text-slate-400 border-slate-100 shadow-sm hover:border-[#7C3AED]/20 cursor-pointer'
-                      }`}
-                  >
-                    {dateNum}
-                    
-                    {/* Event Dots */}
-                    {hasEvent && !isToday && (
-                      <div className="absolute -bottom-1 left-1/2 transform -translate-x-1/2 w-1.5 h-1.5 rounded-full" style={{ backgroundColor: hasEvent.color }} />
-                    )}
-                  </button>
-
-                  {/* Tooltip */}
-                  {calendarTooltip === dateNum && hasEvent && (
-                    <motion.div
-                      initial={{ opacity: 0, y: -10 }}
-                      animate={{ opacity: 1, y: -5 }}
-                      className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 bg-white border border-slate-100 rounded-[10px] shadow-lg p-3.5 z-40 w-max"
-                    >
-                      <p className="text-[13px] font-bold text-slate-900">{hasEvent.name}</p>
-                      <p className="text-[11px] text-slate-500 mt-1">{hasEvent.category}</p>
-                      <button onClick={() => handleViewPass(EVENTS_DATA[0])} className="text-[11px] text-[#7C3AED] font-bold mt-2 hover:underline">View Pass →</button>
-                    </motion.div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
+            {activeTab === 'Past' && (
+              <div className="space-y-4">
+                <p className="text-[13px] text-slate-400 mb-4">{PAST_EVENTS.length} past events</p>
+                {PAST_EVENTS.map(event => {
+                  const categoryColor = getCategoryColor(event.category);
+                  return (
+                    <div key={event.id} className="bg-[#FAFAFA] rounded-[16px] border border-slate-100 border-l-[4px] border-l-[#10B981] p-5 flex items-center gap-6 hover:shadow-sm hover:border-slate-200 transition-all">
+                      <div className="w-24 h-24 rounded-2xl overflow-hidden flex-shrink-0 border border-slate-100 shadow-sm opacity-90">
+                        {/* Placeholder image for past events based on category color */}
+                        <div className="w-full h-full flex items-center justify-center font-bold text-white text-xl" style={{ backgroundColor: categoryColor.bg }}>
+                          {event.category[0]}
+                        </div>
+                      </div>
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-2">
+                          <span className="px-[10px] py-[3px] rounded-full text-white font-bold text-[11px]" style={{ backgroundColor: categoryColor.bg }}>{event.category}</span>
+                          <span className="px-[10px] py-[3px] rounded-full bg-[#10B981] text-white text-[9px] font-black uppercase tracking-widest flex items-center gap-1">
+                            ✓ Attended
+                          </span>
+                          <span className="text-[10px] text-slate-400 font-bold uppercase tracking-tight">{event.date}</span>
+                        </div>
+                        <h3 className="text-xl font-bold text-slate-900 tracking-tight text-slate-700">{event.title}</h3>
+                        <p className="text-[13px] text-slate-500 font-bold mt-1">{event.club} · {event.college}</p>
+                        <p className="text-[12px] font-bold text-[#10B981] mt-2">+{event.points} Naami Points earned</p>
+                      </div>
+                      <button className="px-6 py-3 rounded-xl flex items-center gap-2 border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800 transition-all font-black text-[10px] uppercase tracking-widest">
+                        View Highlights
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </motion.div>
+        </AnimatePresence>
       </div>
 
       {/* View Pass Modal */}
@@ -3764,6 +3826,13 @@ export const DashboardV2 = () => {
     setCollegePageData(null);
   }, [location.pathname, activeTab]);
 
+  useEffect(() => {
+    const scrollContainer = document.getElementById('main-scroll-area');
+    if (scrollContainer) {
+      scrollContainer.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  }, [activeTab, eventId, collegePageData, location.search]);
+
   const renderPage = () => {
     if (collegePageData) return <CollegeEventsPage data={collegePageData} onClose={() => setCollegePageData(null)} />;
     if (eventId) return <EventDetailsPage eventId={eventId} />;
@@ -3772,7 +3841,7 @@ export const DashboardV2 = () => {
       case 'feed': return <FeedPage />;
       case 'explore': return <ExplorePage setCollegePageData={setCollegePageData} />;
       case 'reels': return <ReelsPage />;
-      case 'categories': return <CategoriesPage />;
+      case 'categories': return <CategoriesPage setActiveTab={setActiveTab} />;
       case 'my-events': return <MyEventsPage />;
       case 'notifications': return <NotificationsPage />;
       case 'profile': return <ProfilePage />;
@@ -3811,7 +3880,7 @@ export const DashboardV2 = () => {
         </div>
 
         {/* Center Panel (Page Renderer) */}
-        <div className="flex-1 h-full overflow-y-auto no-scrollbar rounded-[2rem] bg-slate-50/50 border border-slate-100/50 shadow-inner">
+        <div id="main-scroll-area" className="flex-1 h-full overflow-y-auto no-scrollbar rounded-[2rem] bg-slate-50/50 border border-slate-100/50 shadow-inner">
           <AnimatePresence mode="wait">
             <motion.div
               key={eventId || (collegePageData ? collegePageData.id : null) || activeTab}
