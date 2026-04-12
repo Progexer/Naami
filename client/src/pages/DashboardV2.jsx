@@ -6,7 +6,7 @@ import {
   Bell, User, Heart, MessageCircle, Share2, Bookmark,
   TrendingUp, Users, MoreHorizontal, ChevronRight,
   Sparkles, MapPin, Clock, ArrowDown, ArrowUp, SlidersHorizontal,
-  Zap, ArrowLeft, ArrowRight, X, Check, Camera, Copy, Link
+  Zap, ArrowLeft, ArrowRight, X, Check, Camera, Copy, Link, MessageSquare
 } from 'lucide-react';
 
 /* ────────────────────────────────────────────────────────
@@ -54,7 +54,7 @@ const MOCK_DATA = {
     { id: 'categories', icon: LayoutGrid, label: 'Categories' },
     { id: 'my-events', icon: Calendar, label: 'My Events' },
     { id: 'notifications', icon: Bell, label: 'Notifications' },
-    { id: 'profile', icon: User, label: 'Profile' },
+    { id: 'messaging', icon: MessageSquare, label: 'Messaging' },
   ],
   liveMoments: [
     { id: 1, organizer: "E-Cell IITB", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=ecell" },
@@ -376,7 +376,10 @@ const Sidebar = ({ activeTab, setActiveTab }) => {
         </div>
 
         {/* Button */}
-        <button className="w-full mt-[14px] py-[12px] rounded-[10px] border border-[#7C3AED] text-[#7C3AED] text-[14px] font-bold transition-colors hover:bg-[#7C3AED] hover:text-white">
+        <button 
+          onClick={() => setActiveTab('profile')}
+          className="w-full mt-[14px] py-[12px] rounded-[10px] border border-[#7C3AED] text-[#7C3AED] text-[14px] font-bold transition-colors hover:bg-[#7C3AED] hover:text-white"
+        >
           View Profile →
         </button>
       </div>
@@ -2258,22 +2261,25 @@ const MyEventsPage = () => {
    ──────────────────────────────────────────────────────── */
 
 const NotificationsPage = () => {
+  const navigate = useNavigate();
   const [activeFilter, setActiveFilter] = useState('All');
+  const [selectedNotification, setSelectedNotification] = useState(null);
+
   const [notifications, setNotifications] = useState([
-    { id: 1, type: 'Social', text: 'Ananya Roy liked your post about Smart India Hackathon', timestamp: '2 minutes ago', image: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop&crop=face', group: 'TODAY', unread: true },
-    { id: 2, type: 'Events', text: '⏰ Reminder: Global AI Hackathon 2026 starts in 24 hours. Don\'t forget your QR pass!', timestamp: '1 hour ago', image: 'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=100&h=100&fit=crop', group: 'TODAY', unread: true },
-    { id: 3, type: 'Social', text: 'Kabir Singh commented on your post: "Congrats! Well deserved 🔥"', timestamp: '3 hours ago', image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=face', group: 'TODAY', unread: true },
-    { id: 4, type: 'Events', text: '🎟 Registration confirmed! You\'re registered for Eureka! Startup Summit 2026', timestamp: '5 hours ago', image: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=100&h=100&fit=crop', group: 'TODAY', unread: true },
-    { id: 5, type: 'Social', text: 'Sneha Joshi mentioned you in a post: "@Ritesh this is the project we should collab on!"', timestamp: '6 hours ago', image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=face', group: 'TODAY', unread: false },
-    { id: 6, type: 'Social', text: 'Rohan Verma started following you', timestamp: 'Yesterday, 8:45 PM', image: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=face', group: 'YESTERDAY', unread: false },
-    { id: 7, type: 'Updates', text: '🏆 You earned 150 Naami Points for attending Bennett Hackathon 3.0. Your new total: 1,250 pts', timestamp: 'Yesterday, 6:30 PM', image: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?w=100&h=100&fit=crop', group: 'YESTERDAY', unread: false },
-    { id: 8, type: 'Events', text: '📣 Mood Indigo 2026 posted by IIT Bombay Cultural Society — a club you follow', timestamp: 'Yesterday, 3:15 PM', image: 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=100&h=100&fit=crop', group: 'YESTERDAY', unread: false },
-    { id: 9, type: 'Updates', text: '⚠️ Event updated: TechKriti \'26 venue has changed to IIT Kanpur Main Auditorium', timestamp: 'Yesterday, 11:00 AM', image: 'https://images.unsplash.com/photo-1511578314322-379afb476865?w=100&h=100&fit=crop', group: 'YESTERDAY', unread: false },
-    { id: 10, type: 'Social', text: 'Priya Mehta liked your post about UI/UX Bootcamp', timestamp: 'Yesterday, 9:20 AM', image: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop&crop=face', group: 'YESTERDAY', unread: false },
-    { id: 11, type: 'Events', text: '⏳ Closing soon: Registration for Smart India Hackathon closes in 2 days. You saved this event!', timestamp: 'Apr 18, 4:00 PM', image: 'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=100&h=100&fit=crop', group: 'EARLIER THIS WEEK', unread: false },
-    { id: 12, type: 'Social', text: 'Meera Nair started following you', timestamp: 'Apr 18, 1:30 PM', image: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=100&h=100&fit=crop&crop=face', group: 'EARLIER THIS WEEK', unread: false },
-    { id: 13, type: 'Updates', text: '🏆 You earned 200 Naami Points for attending Eureka! Startup Summit 2026. Your new total: 1,100 pts', timestamp: 'Apr 17, 7:00 PM', image: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=100&h=100&fit=crop', group: 'EARLIER THIS WEEK', unread: false },
-    { id: 14, type: 'Events', text: '⏰ Reminder: UI/UX Bootcamp starts in 1 hour. Head to BITS Pilani Main Hall', timestamp: 'Apr 17, 9:00 AM', image: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?w=100&h=100&fit=crop', group: 'EARLIER THIS WEEK', unread: false },
+    { id: 1, type: 'Social', text: 'Ananya Roy liked your post about Smart India Hackathon', timestamp: '2 minutes ago', image: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop&crop=face', group: 'TODAY', unread: true, detail: "Your post about the team finding their stride during the Smart India Hackathon got some attention! Ananya Roy recently liked it.", actionLink: "/post/smart-india-hackathon", actionText: "View Post" },
+    { id: 2, type: 'Events', text: '⏰ Reminder: Global AI Hackathon 2026 starts in 24 hours. Don\'t forget your QR pass!', timestamp: '1 hour ago', image: 'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=100&h=100&fit=crop', group: 'TODAY', unread: true, detail: "Global AI Hackathon 2026 is tomorrow! Make sure you have your Naami pass ready to scan at the venue (IIT Bombay, Main Hall). Bring your laptop and charger!", actionLink: "/event/ai-hackathon", actionText: "View Event Details" },
+    { id: 3, type: 'Social', text: 'Kabir Singh commented on your post: "Congrats! Well deserved 🔥"', timestamp: '3 hours ago', image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=face', group: 'TODAY', unread: true, detail: "Kabir Singh commented on your recent UI/UX Bootcamp certificate post: \n\n\"Congrats! Well deserved 🔥\"", actionLink: "/post/ui-ux-cert", actionText: "Reply to Comment" },
+    { id: 4, type: 'Events', text: '🎟 Registration confirmed! You\'re registered for Eureka! Startup Summit 2026', timestamp: '5 hours ago', image: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=100&h=100&fit=crop', group: 'TODAY', unread: true, detail: "Your registration for Eureka! Startup Summit 2026 has been approved by the organizers. Your digital pass is now available in your portfolio.", actionLink: "/portfolio", actionText: "View Pass" },
+    { id: 5, type: 'Social', text: 'Sneha Joshi mentioned you in a post: "@Ritesh this is the project we should collab on!"', timestamp: '6 hours ago', image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=face', group: 'TODAY', unread: false, detail: "Sneha Joshi tagged you in a post about the upcoming Web3 Hackathon at Bennett University. \n\n\"@Ritesh this is exactly the project we should collab on! Let's build that DApp.\"", actionLink: "/post/web3-collab", actionText: "View Post" },
+    { id: 6, type: 'Social', text: 'Rohan Verma started following you', timestamp: 'Yesterday, 8:45 PM', image: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=face', group: 'YESTERDAY', unread: false, detail: "Rohan Verma (CS '26 @ IIT Delhi) is now following your updates.", actionLink: "/profile/rohan", actionText: "View Profile" },
+    { id: 7, type: 'Updates', text: '🏆 You earned 150 Naami Points for attending Bennett Hackathon 3.0. Your new total: 1,250 pts', timestamp: 'Yesterday, 6:30 PM', image: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?w=100&h=100&fit=crop', group: 'YESTERDAY', unread: false, detail: "Congratulations! Your presence at Bennett Hackathon 3.0 was verified, adding 150 Naami Points to your account. Keep attending events to level up your profile!", actionLink: "/profile", actionText: "View Naami Score" },
+    { id: 8, type: 'Events', text: '📣 Mood Indigo 2026 posted by IIT Bombay Cultural Society — a club you follow', timestamp: 'Yesterday, 3:15 PM', image: 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=100&h=100&fit=crop', group: 'YESTERDAY', unread: false, detail: "A new event was just posted by IIT Bombay Cultural Society! Mood Indigo 2026 dates have been announced. Early bird registrations are open now.", actionLink: "/event/mood-indigo", actionText: "View Event" },
+    { id: 9, type: 'Updates', text: '⚠️ Event updated: TechKriti \'26 venue has changed to IIT Kanpur Main Auditorium', timestamp: 'Yesterday, 11:00 AM', image: 'https://images.unsplash.com/photo-1511578314322-379afb476865?w=100&h=100&fit=crop', group: 'YESTERDAY', unread: false, detail: "Important update for TechKriti '26: The organizers have changed the venue from the CS Block to the Main Auditorium to accommodate more attendees. Time remains unchanged.", actionLink: "/event/techkriti", actionText: "View Updated Details" },
+    { id: 10, type: 'Social', text: 'Priya Mehta liked your post about UI/UX Bootcamp', timestamp: 'Yesterday, 9:20 AM', image: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop&crop=face', group: 'YESTERDAY', unread: false, detail: "Priya Mehta liked your post: \"Just wrapped up an amazing 2-day UI/UX Design Bootcamp at BITS Pilani...\"", actionLink: "/post/ui-ux-cert", actionText: "View Post" },
+    { id: 11, type: 'Events', text: '⏳ Closing soon: Registration for Smart India Hackathon closes in 2 days. You saved this event!', timestamp: 'Apr 18, 4:00 PM', image: 'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=100&h=100&fit=crop', group: 'EARLIER THIS WEEK', unread: false, detail: "Don't miss out! You bookmarked Smart India Hackathon, and registrations close in exactly 48 hours. Secure your spot now.", actionLink: "/event/smart-india", actionText: "Register Now" },
+    { id: 12, type: 'Social', text: 'Meera Nair started following you', timestamp: 'Apr 18, 1:30 PM', image: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=100&h=100&fit=crop&crop=face', group: 'EARLIER THIS WEEK', unread: false, detail: "Meera Nair (Design @ NID) is now following your updates.", actionLink: "/profile/meera", actionText: "View Profile" },
+    { id: 13, type: 'Updates', text: '🏆 You earned 200 Naami Points for attending Eureka! Startup Summit 2026. Your new total: 1,100 pts', timestamp: 'Apr 17, 7:00 PM', image: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=100&h=100&fit=crop', group: 'EARLIER THIS WEEK', unread: false, detail: "Your pass was scanned successfully at Eureka! Startup Summit 2026. 200 Naami Points have been credited to your account.", actionLink: "/profile", actionText: "View Naami Score" },
+    { id: 14, type: 'Events', text: '⏰ Reminder: UI/UX Bootcamp starts in 1 hour. Head to BITS Pilani Main Hall', timestamp: 'Apr 17, 9:00 AM', image: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?w=100&h=100&fit=crop', group: 'EARLIER THIS WEEK', unread: false, detail: "The UI/UX Bootcamp is starting soon! Don't forget to grab your ID card and head over to the BITS Pilani Main Hall.", actionLink: "/event/ui-ux-bootcamp", actionText: "View Event" },
   ]);
 
   const filteredNotifications = activeFilter === 'All' 
@@ -2285,8 +2291,9 @@ const NotificationsPage = () => {
     items: filteredNotifications.filter(n => n.group === group)
   })).filter(g => g.items.length > 0);
 
-  const handleMarkAsRead = (id) => {
-    setNotifications(notifications.map(n => n.id === id ? { ...n, unread: false } : n));
+  const handleNotificationClick = (notification) => {
+    setNotifications(notifications.map(n => n.id === notification.id ? { ...n, unread: false } : n));
+    setSelectedNotification(notification);
   };
 
   const handleMarkAllAsRead = () => {
@@ -2345,7 +2352,7 @@ const NotificationsPage = () => {
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: (groupIdx * 5 + idx) * 0.05 }}
-                    onClick={() => handleMarkAsRead(notification.id)}
+                    onClick={() => handleNotificationClick(notification)}
                     className={`w-full flex items-start gap-3 p-4 rounded-[12px] transition-all hover:bg-slate-100
                       ${notification.unread ? 'bg-[#F3F0FF]' : 'bg-white'}`}
                   >
@@ -2383,6 +2390,75 @@ const NotificationsPage = () => {
           </div>
         )}
       </div>
+
+      {/* Detail Modal */}
+      <AnimatePresence>
+        {selectedNotification && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setSelectedNotification(null)}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden"
+            >
+              <div className="flex items-center justify-between p-4 border-b border-slate-100">
+                <div className="flex items-center gap-2">
+                  <span className="text-xl">{getTypeIcon(selectedNotification.type)}</span>
+                  <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">{selectedNotification.type}</span>
+                </div>
+                <button onClick={() => setSelectedNotification(null)} className="text-slate-400 hover:text-slate-700 bg-slate-50 hover:bg-slate-100 rounded-full p-1.5 transition-colors">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              
+              <div className="p-6 text-center flex flex-col items-center">
+                <img 
+                  src={selectedNotification.image} 
+                  className="w-20 h-20 rounded-2xl object-cover shadow-sm mb-4" 
+                  alt="detail" 
+                />
+                <h3 className="font-bold text-lg text-slate-900 mb-2 leading-snug">
+                  {selectedNotification.text}
+                </h3>
+                <p className="text-sm text-slate-500 mb-6 px-4">
+                  {selectedNotification.detail}
+                </p>
+                <div className="w-full flex flex-col gap-2">
+                  <button 
+                    onClick={() => {
+                      if (selectedNotification.actionLink) {
+                        navigate(selectedNotification.actionLink);
+                      }
+                      setSelectedNotification(null);
+                    }}
+                    className="w-full py-3 bg-[#7C3AED] text-white rounded-xl font-bold text-sm hover:bg-[#6D28D9] transition-colors shadow-md shadow-purple-500/20"
+                  >
+                    {selectedNotification.actionText}
+                  </button>
+                </div>
+                <p className="text-xs text-slate-400 font-medium mt-4">{selectedNotification.timestamp}</p>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
+
+const MessagingPage = () => {
+  return (
+    <div className="w-full h-full flex flex-col items-center justify-center bg-[#F8F7FF] rounded-[24px]">
+      <MessageSquare className="w-16 h-16 text-slate-300 mb-4" />
+      <h2 className="text-[20px] font-bold text-slate-900">Your Messages</h2>
+      <p className="text-[14px] text-slate-500 mt-2 text-center max-w-[300px]">Connect directly with campus creators, organizers, and friends.</p>
     </div>
   );
 };
@@ -3844,6 +3920,7 @@ export const DashboardV2 = () => {
       case 'categories': return <CategoriesPage setActiveTab={setActiveTab} />;
       case 'my-events': return <MyEventsPage />;
       case 'notifications': return <NotificationsPage />;
+      case 'messaging': return <MessagingPage />;
       case 'profile': return <ProfilePage />;
       default: return <FeedPage />;
     }
