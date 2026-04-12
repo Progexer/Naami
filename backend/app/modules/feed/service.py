@@ -266,12 +266,17 @@ class FeedService:
         # Get followed users
         follows = supabase.table("follows").select("followee_id").eq("follower_id", user_id).execute()
         followed_ids = [f["followee_id"] for f in (follows.data or [])]
-        followed_ids.append(user_id)  # Include own highlights
-        
-        # Get active highlights
-        result = supabase.table("highlights").select(
+
+        query = supabase.table("highlights").select(
             "*, users!user_id(id, name, username, avatar_url)"
-        ).in_("user_id", followed_ids).eq("is_active", True).order("created_at", desc=True).execute()
+        )
+
+        if followed_ids:
+            followed_ids.append(user_id)  # Include own highlights
+            query = query.in_("user_id", followed_ids)
+
+        # Get active highlights
+        result = query.eq("is_active", True).order("created_at", desc=True).execute()
         
         highlights = result.data or []
         

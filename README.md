@@ -49,7 +49,7 @@ naami/
 │   │   ├── .env.example
 │   │   └── README.md
 │   │
-│   └── mobile/                # React Native + Expo ✅ READY
+│   └── mobile/                # React Native + Expo ❌ NOT READY
 │       ├── app/               # Expo Router screens
 │       ├── components/        # React Native components
 │       ├── hooks/             # Custom hooks
@@ -71,12 +71,6 @@ naami/
 │   ├── nginx.conf
 │   └── docker-compose.yml
 │
-├── docs/                      # Complete Documentation ✅ READY
-│   ├── SETUP.md               # Setup guide (250+ lines)
-│   ├── MIGRATION.md           # Migration guide
-│   ├── ARCHITECTURE.md        # System design
-│   ├── API_REFERENCE.md       # All endpoints
-│   └── README.md              # Doc index
 │
 └── README.md                  # You are here
 ```

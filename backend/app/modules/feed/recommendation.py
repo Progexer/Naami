@@ -195,9 +195,6 @@ async def get_recommended_feed(
             f"college_id.eq.{user_college_id},"
             f"users.college_id.eq.{user_college_id}"
         )
-    elif all_followed_user_ids:
-        # Personalised: prioritise followed + mutual
-        query = query.in_("creator_id", all_followed_user_ids)
 
     posts = query.order("created_at", desc=True).range(offset, offset + limit - 1).execute().data or []
 

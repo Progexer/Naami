@@ -24,3 +24,8 @@ def get_user_client(access_token: str) -> Client:
     client = create_client(settings.SUPABASE_URL, settings.SUPABASE_ANON_KEY)
     client.auth.set_session(access_token, "")
     return client
+
+
+def get_anon_client() -> Client:
+    """Returns a fresh anon client for per-request auth operations."""
+    return create_client(settings.SUPABASE_URL, settings.SUPABASE_ANON_KEY)

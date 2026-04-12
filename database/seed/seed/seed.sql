@@ -1183,5 +1183,6 @@ INSERT INTO colleges (name, city, state, is_verified) VALUES
   ('Barkatullah University Bhopal', 'Bhopal', 'Madhya Pradesh', TRUE),
   ('Madhya Pradesh Bhoj Open University', 'Bhopal', 'Madhya Pradesh', TRUE),
   ('Jawaharlal Nehru Agriculture University', 'Jabalpur', 'Madhya Pradesh', TRUE),
-  ('IGNOU Regional Centre Bhopal', 'Bhopal', 'Madhya Pradesh', TRUE)
+  ('IGNOU Regional Centre Bhopal', 'Bhopal', 'Madhya Pradesh', TRUE),
+  ('Bennett University', 'Greater Noida', 'Uttar Pradesh', TRUE)
 ON CONFLICT DO NOTHING;

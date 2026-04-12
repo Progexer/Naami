@@ -8,10 +8,14 @@ class QRTicket(BaseModel):
     registration_id: str
     user_id: str
     event_id: str
-    qr_code: str  # base64 encoded QR image
+    qr_url: str
     token: str    # unique scannable token
     is_used: bool = False
     scanned_at: Optional[datetime] = None
+    entry_state: str = "out"  # in | out
+    check_in_at: Optional[datetime] = None
+    check_out_at: Optional[datetime] = None
+    last_scanned_at: Optional[datetime] = None
     created_at: Optional[datetime] = None
 
 

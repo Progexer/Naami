@@ -1,6 +1,7 @@
 import razorpay
 import hashlib
 import hmac
+from datetime import datetime, timedelta, timezone
 from app.core.supabase_client import supabase
 from app.core.config import settings
 from app.core.exceptions import NotFoundError, ForbiddenError, PaymentError, BadRequestError
@@ -85,6 +86,86 @@ class PaymentService:
 
         logger.info("payment_verified", payment_id=pay["id"], user_id=user_id)
         return {"success": True, "message": "Payment verified. QR ticket generated."}
+
+    @staticmethod
+    async def create_dummy_qr_session(user_id: str, registration_id: str):
+        """
+        Return a short-lived (5 minutes) dummy payment session payload for frontend QR screen.
+        This does not generate a QR image; frontend can render QR from returned payload.
+        """
+        try:
+            registration_result = (
+                supabase.table("registrations")
+                .select("id, event_id, user_id, status, events(title, is_paid, price)")
+                .eq("id", registration_id)
+                .eq("user_id", user_id)
+                .single()
+                .execute()
+            )
+
+            if not registration_result.data:
+                raise NotFoundError("Registration not found")
+
+            registration = registration_result.data
+            event = registration.get("events") or {}
+
+            if not event.get("is_paid"):
+                raise BadRequestError("Dummy payment session is only for paid events")
+
+            if registration.get("status") in ["cancelled", "rejected"]:
+                raise BadRequestError("Registration is not valid for payment")
+
+            amount = event.get("price")
+            if amount is None:
+                raise BadRequestError("Paid event price is missing")
+
+            payment_insert = (
+                supabase.table("payments")
+                .insert(
+                    {
+                        "registration_id": registration_id,
+                        "user_id": user_id,
+                        "event_id": registration.get("event_id"),
+                        "amount": amount,
+                        "status": "pending",
+                    }
+                )
+                .execute()
+            )
+
+            if not payment_insert.data:
+                raise BadRequestError("Failed to create dummy payment session")
+
+            payment = payment_insert.data[0]
+
+            created_at_str = payment.get("created_at")
+            if created_at_str:
+                created_at = datetime.fromisoformat(created_at_str.replace("Z", "+00:00"))
+            else:
+                created_at = datetime.now(timezone.utc)
+            expires_at = created_at + timedelta(minutes=5)
+
+            return {
+                "success": True,
+                "message": "Dummy payment session created",
+                "data": {
+                    "payment_id": payment.get("id"),
+                    "registration_id": registration_id,
+                    "event_id": registration.get("event_id"),
+                    "event_title": event.get("title"),
+                    "amount": float(amount),
+                    "currency": "INR",
+                    "status": payment.get("status"),
+                    "expires_at": expires_at.isoformat(),
+                    "dummy_qr_payload": f"naami://payment/{payment.get('id')}?registration={registration_id}",
+                },
+            }
+
+        except (NotFoundError, BadRequestError):
+            raise
+        except Exception as e:
+            logger.error(f"Create dummy QR session error: {str(e)}")
+            raise BadRequestError("Failed to create dummy payment session")
 
     @staticmethod
     async def get_my_payments(user_id: str, page: int, limit: int) -> dict:

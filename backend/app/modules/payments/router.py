@@ -12,6 +12,15 @@ async def create_payment_order(body: CreatePaymentOrderRequest, user_id: str = D
     return await PaymentService.create_order(user_id, body.registration_id)
 
 
+@router.post("/dummy-qr-session")
+async def create_dummy_qr_session(body: CreatePaymentOrderRequest, user_id: str = Depends(get_current_user_id)):
+    """
+    Create/return a short-lived dummy payment session for frontend QR screen.
+    Frontend generates and displays QR with a 5-minute timer.
+    """
+    return await PaymentService.create_dummy_qr_session(user_id, body.registration_id)
+
+
 @router.post("/verify")
 async def verify_payment(body: VerifyPaymentRequest, user_id: str = Depends(get_current_user_id)):
     return await PaymentService.verify_payment(user_id, body)

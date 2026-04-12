@@ -22,5 +22,5 @@ async def rate_limit(request: Request, limit: int = 100, window: int = 60):
     if count > limit:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Too many requests. Please slow down."
+            detail="Please try again later"
         )

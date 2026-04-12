@@ -15,6 +15,13 @@ class Settings(BaseSettings):
 
     REDIS_URL: str = "redis://localhost:6379/0"
 
+    SMTP_SERVER: str | None = None
+    SMTP_PORT: int = 587
+    SMTP_USER: str | None = None
+    SMTP_PASSWORD: str | None = None
+    AUTH_EMAIL_REDIRECT_TO: str | None = None
+    PASSWORD_RESET_REDIRECT_TO: str | None = None
+
     RAZORPAY_KEY_ID: str
     RAZORPAY_KEY_SECRET: str
     RAZORPAY_WEBHOOK_SECRET: str

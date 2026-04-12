@@ -7,10 +7,12 @@ class UserProfile(BaseModel):
     id: str
     email: EmailStr
     name: str
-    username: str
+    username: Optional[str] = None
     college_id: Optional[str] = None
     course: Optional[str] = None
+    year: Optional[str] = None
     phone: Optional[str] = None
+    secondary_email: Optional[EmailStr] = None
     avatar_url: Optional[str] = None
     bio: Optional[str] = None
     is_verified: bool = False
@@ -23,9 +25,11 @@ class UserProfile(BaseModel):
 
 class UpdateProfileRequest(BaseModel):
     name: Optional[str] = None
-    username: Optional[str] = None
+    college_id: Optional[str] = None
     course: Optional[str] = None
+    year: Optional[str] = None
     phone: Optional[str] = None
+    secondary_email: Optional[EmailStr] = None
     bio: Optional[str] = None
 
 
@@ -38,7 +42,7 @@ class RateUserRequest(BaseModel):
 class UserSkillProfile(BaseModel):
     id: str
     name: str
-    username: str
+    username: Optional[str] = None
     avatar_url: Optional[str] = None
     college_name: Optional[str] = None
     course: Optional[str] = None
@@ -52,7 +56,7 @@ class UserSkillProfile(BaseModel):
 class UserSuggestion(BaseModel):
     id: str
     name: str
-    username: str
+    username: Optional[str] = None
     profile_photo: Optional[str] = None
     college_name: Optional[str] = None
     mutual_connections: List[str] = []  # List of mutual connection names

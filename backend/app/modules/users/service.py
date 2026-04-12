@@ -28,7 +28,7 @@ class UserService:
         """
         # Core profile + college join
         result = supabase.table("users").select(
-            "id, name, username, avatar_url, bio, course, year, points, is_verified, "
+            "id, email, name, college_id, avatar_url, bio, course, year, phone, secondary_email, points, is_verified, "
             "colleges!college_id(id, name, city, state, logo_url)"
         ).eq("id", user_id).single().execute()
         if not result.data:
@@ -85,6 +85,12 @@ class UserService:
         updates = body.model_dump(exclude_none=True)
         if not updates:
             raise BadRequestError("No fields to update")
+
+        if updates.get("college_id"):
+            college = supabase.table("colleges").select("id").eq("id", updates["college_id"]).single().execute()
+            if not college.data:
+                raise BadRequestError("Invalid college_id")
+
         result = supabase.table("users").update(updates).eq("id", user_id).execute()
         return {"success": True, "data": result.data[0] if result.data else {}}
 

@@ -10,7 +10,7 @@ async def verify_token(token: str) -> dict:
         user = supabase.auth.get_user(token)
         if not user or not user.user:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
-        return {"user_id": user.user.id, "email": user.user.email}
+        return {"id": user.user.id, "user_id": user.user.id, "email": user.user.email}
     except Exception:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Could not validate credentials")
 

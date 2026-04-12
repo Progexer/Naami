@@ -32,6 +32,9 @@ build/
 # Logs
 *.log
 logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 
 # OS / Editor
 .DS_Store
@@ -43,10 +46,11 @@ Thumbs.db
 *.sqlite3
 *.db
 
-# Documentation policy
-*.md
-!README.md
+# Tooling / local generated artifacts
+*.pid
+*.seed
+*.tmp
+*.temp
 
-# Ignore docs folder
-docs/
-Docs/
+# Docker overrides
+docker-compose.override.yml
