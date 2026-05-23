@@ -55,5 +55,15 @@ Thumbs.db
 *.tmp
 *.temp
 
+# Neuron viewer artifacts
+neuron-viewer.html
+*.neuron
+*.neuron.min
+
 # Docker overrides
 docker-compose.override.yml
+
+# Neuron viewer artifacts
+neuron-viewer.html
+*.neuron
+*.neuron.min
