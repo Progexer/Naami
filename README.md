@@ -49,7 +49,7 @@ naami/
 │   │   ├── .env.example
 │   │   └── README.md
 │   │
-│   └── mobile/                # React Native + Expo ❌ NOT READY
+│   └── mobile/                # React Native + Expo ❌ IN PROGRESS
 │       ├── app/               # Expo Router screens
 │       ├── components/        # React Native components
 │       ├── hooks/             # Custom hooks
@@ -72,7 +72,7 @@ naami/
 │   └── docker-compose.yml
 │
 │
-└── README.md                  # You are here
+└── README.md                 
 ```
 
 ---
@@ -376,32 +376,6 @@ For more issues, see [docs/SETUP.md](docs/SETUP.md#troubleshooting).
 | Website (Chrome, Firefox, Safari) | ✅ | Desktop & Mobile responsive |
 | iOS (via Expo) | ✅ | iOS 13+ |
 | Android (via Expo) | ✅ | Android 7+ |
-
----
-
-## 📞 Support & Resources
-
-- 📖 **Docs:** [docs/](docs/)
-- 🐛 **Issues:** Report via GitHub Issues
-- 💬 **Chat:** Discord community (link coming soon)
-- 📧 **Email:** dev@naami.local
-
----
-
-## 📄 License
-
-MIT License - Open source project
-
----
-
-## 🙏 Credits
-
-Built with ❤️ by the Naami community  
-Powered by Supabase, FastAPI, Next.js, React Native, and Expo
-
----
-
-**Ready to get started? Follow [docs/SETUP.md](docs/SETUP.md)** 🚀
 
 ---
 
